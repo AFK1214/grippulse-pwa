@@ -16,9 +16,9 @@ export function RepForceChart({ reps, mode, language }: RepForceChartProps) {
     return (
       <div
         style={{
-          padding: '22px 12px',
+          padding: '24px 14px',
           textAlign: 'center',
-          fontSize: '12px',
+          fontSize: '12.5px',
           color: 'var(--text-muted)',
           background: '#020617',
           borderRadius: '14px',
@@ -30,12 +30,12 @@ export function RepForceChart({ reps, mode, language }: RepForceChartProps) {
     );
   }
 
-  const width = 360;
-  const height = 194;
-  const padLeft = 34;
-  const padRight = 10;
-  const padTop = 26;
-  const padBottom = 26;
+  const width = 520;
+  const height = 216;
+  const padLeft = 40;
+  const padRight = 14;
+  const padTop = 28;
+  const padBottom = 30;
   const plotW = width - padLeft - padRight;
   const plotH = height - padTop - padBottom;
 
@@ -47,8 +47,8 @@ export function RepForceChart({ reps, mode, language }: RepForceChartProps) {
   const yTicks = [0, Math.round(yMax * 0.5), yMax];
 
   const groupW = plotW / reps.length;
-  const barW = Math.max(4, Math.min(12, groupW * 0.34));
-  const barGap = Math.max(1.5, Math.min(4, groupW * 0.08));
+  const barW = Math.max(6, Math.min(18, groupW * 0.34));
+  const barGap = Math.max(2, Math.min(5, groupW * 0.08));
 
   const inspectedRep =
     selectedRep !== null
@@ -56,23 +56,23 @@ export function RepForceChart({ reps, mode, language }: RepForceChartProps) {
       : reps.find((r) => r.exceededAsi) ?? reps[reps.length - 1];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11px' }}>
-        <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', color: 'var(--text-secondary)' }}>
-            <span style={{ width: 9, height: 9, borderRadius: 2, background: '#38BDF8', display: 'inline-block' }} />
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12px' }}>
+        <div style={{ display: 'flex', gap: '14px', alignItems: 'center', flexWrap: 'wrap' }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: 'var(--text-secondary)' }}>
+            <span style={{ width: 10, height: 10, borderRadius: 2.5, background: '#38BDF8', display: 'inline-block' }} />
             {t.chartLeftLegend}
           </span>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', color: 'var(--text-secondary)' }}>
-            <span style={{ width: 9, height: 9, borderRadius: 2, background: '#F97316', display: 'inline-block' }} />
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: 'var(--text-secondary)' }}>
+            <span style={{ width: 10, height: 10, borderRadius: 2.5, background: '#F97316', display: 'inline-block' }} />
             {t.chartRightLegend}
           </span>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', color: '#FDA4AF' }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: '#FDA4AF' }}>
             <span
               style={{
-                width: 9,
-                height: 9,
-                borderRadius: 2,
+                width: 10,
+                height: 10,
+                borderRadius: 2.5,
                 background: 'rgba(244, 63, 94, 0.38)',
                 border: '1px solid #F43F5E',
                 display: 'inline-block',
@@ -110,10 +110,10 @@ export function RepForceChart({ reps, mode, language }: RepForceChartProps) {
                 strokeDasharray={tick === 0 ? undefined : '3 3'}
               />
               <text
-                x={padLeft - 5}
-                y={y + 3}
+                x={padLeft - 7}
+                y={y + 3.5}
                 textAnchor="end"
-                fontSize="9"
+                fontSize="11"
                 fill="#94A3B8"
                 className="tabular"
               >
@@ -153,7 +153,7 @@ export function RepForceChart({ reps, mode, language }: RepForceChartProps) {
                 x={cx - groupW * 0.46}
                 y={padTop - 4}
                 width={groupW * 0.92}
-                height={plotH + 22}
+                height={plotH + 26}
                 fill="transparent"
               />
 
@@ -163,10 +163,10 @@ export function RepForceChart({ reps, mode, language }: RepForceChartProps) {
                   y={padTop - 2}
                   width={groupW * 0.88}
                   height={plotH + 2}
-                  rx="4"
+                  rx="5"
                   fill="rgba(244, 63, 94, 0.14)"
                   stroke="rgba(244, 63, 94, 0.5)"
-                  strokeWidth="0.9"
+                  strokeWidth="1"
                 />
               )}
 
@@ -176,10 +176,10 @@ export function RepForceChart({ reps, mode, language }: RepForceChartProps) {
                   y={padTop - 2}
                   width={groupW * 0.88}
                   height={plotH + 2}
-                  rx="4"
+                  rx="5"
                   fill="none"
                   stroke="#38BDF8"
-                  strokeWidth="1.25"
+                  strokeWidth="1.5"
                 />
               )}
 
@@ -187,31 +187,31 @@ export function RepForceChart({ reps, mode, language }: RepForceChartProps) {
                 x={leftX}
                 y={leftY}
                 width={barW}
-                height={Math.max(2, leftH)}
-                rx="2"
+                height={Math.max(3, leftH)}
+                rx="2.5"
                 fill="#38BDF8"
               />
               <rect
                 x={rightX}
                 y={rightY}
                 width={barW}
-                height={Math.max(2, rightH)}
-                rx="2"
+                height={Math.max(3, rightH)}
+                rx="2.5"
                 fill={rep.exceededAsi ? '#F43F5E' : '#F97316'}
               />
 
               {rep.exceededAsi && (
                 <circle
                   cx={cx}
-                  cy={padTop - 9}
-                  r="3.2"
+                  cy={padTop - 10}
+                  r="3.8"
                   fill="#F43F5E"
                 />
               )}
 
               {mode === 'A' && rep.brakeCueTriggered && (
                 <polygon
-                  points={`${cx},${Math.max(10, topBarY - 12)} ${cx - 4.5},${Math.max(17, topBarY - 5)} ${cx + 4.5},${Math.max(17, topBarY - 5)}`}
+                  points={`${cx},${Math.max(10, topBarY - 14)} ${cx - 5},${Math.max(18, topBarY - 6)} ${cx + 5},${Math.max(18, topBarY - 6)}`}
                   fill="#F97316"
                 />
               )}
@@ -220,7 +220,7 @@ export function RepForceChart({ reps, mode, language }: RepForceChartProps) {
                 x={cx}
                 y={height - 9}
                 textAnchor="middle"
-                fontSize="9"
+                fontSize="11"
                 fontWeight={isSelected ? '800' : '600'}
                 fill={isSelected ? '#38BDF8' : rep.exceededAsi ? '#FDA4AF' : '#94A3B8'}
                 className="tabular"
@@ -239,12 +239,12 @@ export function RepForceChart({ reps, mode, language }: RepForceChartProps) {
             justifyContent: 'space-between',
             alignItems: 'center',
             flexWrap: 'wrap',
-            gap: '6px',
-            padding: '9px 12px',
+            gap: '8px',
+            padding: '10px 14px',
             borderRadius: '11px',
             background: '#020617',
             border: '1px solid var(--border-subtle)',
-            fontSize: '11.5px',
+            fontSize: '12px',
           }}
         >
           <span className="tabular" style={{ fontWeight: 700, color: 'var(--text-primary)' }}>

@@ -175,6 +175,32 @@ export interface TranslationStrings {
   openDrawerLabel: string;
   closeDrawerAria: string;
 
+  // 3-Tab Sub-Navigation, Hardware Pill Drawer, Accordions & PDF Modal
+  tabLiveTraining: string;
+  tabAnalysis: string;
+  tabDevicesSync: string;
+  flashSyncCardTitle: string;
+  nodesOnlineShort: string;
+  nodesStandbyShort: string;
+  openHardwareAria: string;
+  hwDrawerKicker: string;
+  hwDrawerTitle: string;
+  goToDevicesTab: string;
+  openConsoleBtn: string;
+  expandAdvDist: string;
+  collapseAdvDist: string;
+  expandAdvKinematics: string;
+  collapseAdvKinematics: string;
+  brakeBreakdownLabel: string;
+  noBrakeEvents: string;
+  tLeadThresholdLabel: string;
+  pdfModalKicker: string;
+  pdfModalTitle: string;
+  pdfModalSelectSet: string;
+  pdfModalPreviewNote: string;
+  pdfModalConfirm: string;
+  cancel: string;
+
   // Settings Drawer
   drawerKicker: string;
   drawerTitle: string;
@@ -432,6 +458,32 @@ export const TRANSLATIONS: Record<Language, TranslationStrings> = {
     openDrawerLabel: 'Hardware & Sim',
     closeDrawerAria: 'Close settings drawer',
 
+    tabLiveTraining: 'Live Training',
+    tabAnalysis: 'Analysis',
+    tabDevicesSync: 'Devices & Sync',
+    flashSyncCardTitle: '10-Set Offline Flash Cache Sync Log',
+    nodesOnlineShort: 'Nodes Online',
+    nodesStandbyShort: 'Nodes Ready',
+    openHardwareAria: 'Open 3-node hardware battery drawer',
+    hwDrawerKicker: '3-Node Wearable Status',
+    hwDrawerTitle: 'Hardware & Battery',
+    goToDevicesTab: 'Open Devices & Sync Tab',
+    openConsoleBtn: 'Hardware & Sim Settings',
+    expandAdvDist: 'Advanced Distribution',
+    collapseAdvDist: 'Hide Advanced Distribution',
+    expandAdvKinematics: 'Advanced Kinematics',
+    collapseAdvKinematics: 'Hide Advanced Kinematics',
+    brakeBreakdownLabel: 'Eccentric Brake Rep Breakdown',
+    noBrakeEvents: 'No eccentric brake cues in selected set',
+    tLeadThresholdLabel: 'Lead Time T_lead',
+    pdfModalKicker: 'A4 White-Theme Report',
+    pdfModalTitle: 'Export PDF Report',
+    pdfModalSelectSet: 'Selected Set',
+    pdfModalPreviewNote:
+      'Includes 4-KPI summary, per-rep force bar chart, 4-week ASI trend chart, rep-by-rep table, and hardware snapshot.',
+    pdfModalConfirm: 'Print / Save PDF',
+    cancel: 'Cancel',
+
     drawerKicker: 'Settings & Telemetry Console',
     drawerTitle: 'Hardware, Sim & GATT',
     done: 'Done',
@@ -654,6 +706,32 @@ export const TRANSLATIONS: Record<Language, TranslationStrings> = {
     streakUnit: '組',
     openDrawerLabel: '硬件與模擬',
     closeDrawerAria: '關閉設定抽屜',
+
+    tabLiveTraining: '即時訓練',
+    tabAnalysis: '數據分析',
+    tabDevicesSync: '裝置與同步',
+    flashSyncCardTitle: '10 組離線快閃緩存同步紀錄',
+    nodesOnlineShort: '節點在線',
+    nodesStandbyShort: '節點待機',
+    openHardwareAria: '開啟三節點裝置與電量面板',
+    hwDrawerKicker: '三節點穿戴裝置狀態',
+    hwDrawerTitle: '裝置電量總覽',
+    goToDevicesTab: '前往裝置與同步分頁',
+    openConsoleBtn: '硬件與模擬器設定',
+    expandAdvDist: '展開進階分佈',
+    collapseAdvDist: '收起進階分佈',
+    expandAdvKinematics: '展開進階運動學',
+    collapseAdvKinematics: '收起進階運動學',
+    brakeBreakdownLabel: '離心剎車次數明細',
+    noBrakeEvents: '目前選取組別未觸發離心剎車',
+    tLeadThresholdLabel: '離心提前時間',
+    pdfModalKicker: 'A4 專業白底診斷報告',
+    pdfModalTitle: '匯出 PDF 診斷報告',
+    pdfModalSelectSet: '匯出組別',
+    pdfModalPreviewNote:
+      '報告將自動套用標準化檔名，包含 4 格 KPI 摘要、雙側力量柱狀圖、四週 ASI 趨勢圖與逐下動作數據表。',
+    pdfModalConfirm: '立即匯出 PDF',
+    cancel: '取消',
 
     drawerKicker: '設定與遙測主控台',
     drawerTitle: '硬件、模擬與 GATT',

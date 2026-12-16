@@ -15,7 +15,7 @@ export function AsiTrendChart({ history, language }: AsiTrendChartProps) {
 
   if (ordered.length === 0) {
     return (
-      <div style={{ padding: '18px', textAlign: 'center', fontSize: '12px', color: 'var(--text-muted)' }}>
+      <div style={{ padding: '20px', textAlign: 'center', fontSize: '12.5px', color: 'var(--text-muted)' }}>
         {t.chartNoHistory}
       </div>
     );
@@ -24,12 +24,12 @@ export function AsiTrendChart({ history, language }: AsiTrendChartProps) {
   const safeIdx = Math.min(activeIdx, ordered.length - 1);
   const activeItem = ordered[safeIdx];
 
-  const width = 360;
-  const height = 172;
-  const padLeft = 34;
-  const padRight = 14;
-  const padTop = 18;
-  const padBottom = 26;
+  const width = 520;
+  const height = 198;
+  const padLeft = 42;
+  const padRight = 20;
+  const padTop = 22;
+  const padBottom = 30;
   const plotW = width - padLeft - padRight;
   const plotH = height - padTop - padBottom;
 
@@ -56,7 +56,7 @@ export function AsiTrendChart({ history, language }: AsiTrendChartProps) {
   const limitY = padTop + plotH - (BIOMECHANICS.ASI_THRESHOLD_PCT / yMax) * plotH;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
       <svg
         viewBox={`0 0 ${width} ${height}`}
         style={{
@@ -83,7 +83,7 @@ export function AsiTrendChart({ history, language }: AsiTrendChartProps) {
           return (
             <g key={tick}>
               <line x1={padLeft} y1={y} x2={width - padRight} y2={y} stroke="#1E293B" strokeWidth="1" />
-              <text x={padLeft - 5} y={y + 3} textAnchor="end" fontSize="9" fill="#94A3B8" className="tabular">
+              <text x={padLeft - 7} y={y + 3.5} textAnchor="end" fontSize="11" fill="#94A3B8" className="tabular">
                 {tick}%
               </text>
             </g>
@@ -96,22 +96,22 @@ export function AsiTrendChart({ history, language }: AsiTrendChartProps) {
           x2={width - padRight}
           y2={limitY}
           stroke="#F43F5E"
-          strokeWidth="1.2"
-          strokeDasharray="4 3"
+          strokeWidth="1.4"
+          strokeDasharray="5 4"
         />
         <rect
-          x={width - padRight - 60}
-          y={limitY - 14}
-          width="58"
-          height="13"
+          x={width - padRight - 72}
+          y={limitY - 17}
+          width="70"
+          height="15"
           rx="4"
-          fill="rgba(2, 6, 23, 0.9)"
+          fill="rgba(2, 6, 23, 0.92)"
         />
         <text
-          x={width - padRight - 5}
-          y={limitY - 4.5}
+          x={width - padRight - 6}
+          y={limitY - 5.5}
           textAnchor="end"
-          fontSize="8.5"
+          fontSize="10"
           fontWeight="700"
           fill="#FDA4AF"
         >
@@ -120,14 +120,14 @@ export function AsiTrendChart({ history, language }: AsiTrendChartProps) {
 
         {areaPath && <path d={areaPath} fill="url(#asiAreaGrad)" />}
         {points.length > 1 && (
-          <path d={linePath} fill="none" stroke="#38BDF8" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          <path d={linePath} fill="none" stroke="#38BDF8" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
         )}
 
         {points.map((pt, idx) => {
           const overLimit = pt.item.avgAsiPct > BIOMECHANICS.ASI_THRESHOLD_PCT;
           const isSelected = idx === safeIdx;
           const showLabel =
-            idx === 0 || idx === points.length - 1 || (points.length <= 7 && idx % 2 === 0);
+            idx === 0 || idx === points.length - 1 || (points.length <= 8 && idx % 2 === 0);
 
           return (
             <g
@@ -144,21 +144,21 @@ export function AsiTrendChart({ history, language }: AsiTrendChartProps) {
                 }
               }}
             >
-              <circle cx={pt.x} cy={pt.y} r={isSelected ? 10 : 8} fill="transparent" />
+              <circle cx={pt.x} cy={pt.y} r={isSelected ? 12 : 9} fill="transparent" />
               <circle
                 cx={pt.x}
                 cy={pt.y}
-                r={isSelected ? 5 : 3.6}
+                r={isSelected ? 5.6 : 4.2}
                 fill={overLimit ? '#F43F5E' : '#22C55E'}
                 stroke={isSelected ? '#F8FAFC' : '#020617'}
-                strokeWidth={isSelected ? '1.8' : '1.2'}
+                strokeWidth={isSelected ? '2' : '1.4'}
               />
               {showLabel && (
                 <text
                   x={pt.x}
-                  y={height - 8}
+                  y={height - 9}
                   textAnchor="middle"
-                  fontSize="8.5"
+                  fontSize="10.5"
                   fill={idx === points.length - 1 ? '#38BDF8' : '#94A3B8'}
                   fontWeight={idx === points.length - 1 ? '700' : '500'}
                 >
@@ -179,11 +179,11 @@ export function AsiTrendChart({ history, language }: AsiTrendChartProps) {
             justifyContent: 'space-between',
             alignItems: 'center',
             gap: '8px',
-            padding: '9px 12px',
+            padding: '10px 14px',
             borderRadius: '11px',
             background: '#020617',
             border: '1px solid var(--border-subtle)',
-            fontSize: '11.5px',
+            fontSize: '12px',
           }}
         >
           <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>

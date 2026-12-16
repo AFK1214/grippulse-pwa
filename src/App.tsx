@@ -1,8 +1,12 @@
+import { useState } from 'react';
 import { BIOMECHANICS } from './ble/gattCodec';
 import { DetailedDataView } from './components/DetailedDataView';
+import type { DetailedSubTab } from './components/DetailedDataView';
+import { HardwareStatusDrawer } from './components/HardwareStatusDrawer';
 import {
   AlertTriangleIcon,
   BarChartIcon,
+  ChevronDownIcon,
   GaugeIcon,
   SlidersIcon,
 } from './components/Icons';
@@ -27,6 +31,9 @@ export default function App() {
     latestFrame,
     activeMode,
   } = store;
+
+  const [detailedTab, setDetailedTab] = useState<DetailedSubTab>('live');
+  const [hardwareDrawerOpen, setHardwareDrawerOpen] = useState(false);
 
   const t = TRANSLATIONS[language];
   const isStreaming = connectionStatus === 'BLE_LIVE' || connectionStatus === 'SIMULATOR';
@@ -69,6 +76,28 @@ export default function App() {
       ? t.connPairing
       : t.connOffline;
 
+  // Compact Top Hardware Pill summary
+  const hostBat = latestFrame ? latestFrame.batHostPct : activeMode === 'B' ? 255 : 92;
+  const leftBat = latestFrame ? latestFrame.batLeftPct : 84;
+  const rightBat = latestFrame ? latestFrame.batRightPct : 77;
+  const activeBatteries = hostBat === 255 ? [leftBat, rightBat] : [hostBat, leftBat, rightBat];
+  const nodeCount = activeBatteries.length;
+  const avgBatPct = Math.round(
+    activeBatteries.reduce((sum, val) => sum + val, 0) / nodeCount
+  );
+  const hasLowBat = activeBatteries.some((pct) => pct <= BIOMECHANICS.LOW_BAT_THRESHOLD_PCT);
+
+  const hwDotClass =
+    hasLowBat || connectionStatus === 'OFFLINE_FAILSAFE'
+      ? 'warn'
+      : isStreaming
+      ? 'online'
+      : 'standby';
+
+  const hwPillFullLabel = `${nodeCount} ${isStreaming ? t.nodesOnlineShort : t.nodesStandbyShort} · ${avgBatPct}%`;
+  const hwPillShortLabel =
+    language === 'zh-Hant' ? hwPillFullLabel : `${nodeCount} Nodes · ${avgBatPct}%`;
+
   return (
     <>
       <div className="screen-only">
@@ -78,8 +107,8 @@ export default function App() {
             <header className="stage-header">
               <div className="brand-lockup">
                 <svg
-                  width="30"
-                  height="30"
+                  width="28"
+                  height="28"
                   viewBox="0 0 32 32"
                   fill="none"
                   aria-hidden="true"
@@ -108,15 +137,22 @@ export default function App() {
                     strokeLinejoin="round"
                   />
                 </svg>
-                <span className="brand-title">{t.appName}</span>
-                <span className={`conn-chip ${connClass}`}>
-                  <span className="conn-dot" />
-                  {connLabel}
-                </span>
+                <div className="brand-stack">
+                  <span className="brand-title">{t.appName}</span>
+                  <span className={`conn-inline ${connClass}`}>
+                    <span className="conn-dot" />
+                    <span>{connLabel}</span>
+                  </span>
+                </div>
               </div>
 
               <div className="header-switcher-slot">
-                <div className="view-switcher" role="tablist" aria-label="Dashboard View Mode">
+                <div
+                  className="view-switcher"
+                  role="tablist"
+                  aria-label="Dashboard View Mode"
+                  data-view-switcher="true"
+                >
                   <div
                     className={`view-switcher-thumb ${viewMode === 'detailed' ? 'detailed' : ''}`}
                   />
@@ -146,6 +182,22 @@ export default function App() {
               <div className="header-actions">
                 <button
                   type="button"
+                  className={`hw-pill-btn ${hardwareDrawerOpen ? 'active' : ''}`}
+                  aria-label={`${t.openHardwareAria} (${hwPillFullLabel})`}
+                  aria-expanded={hardwareDrawerOpen}
+                  title={hwPillFullLabel}
+                  onClick={() => {
+                    setDrawerOpen(false);
+                    setHardwareDrawerOpen((prev) => !prev);
+                  }}
+                >
+                  <span className={`hw-pill-dot ${hwDotClass}`} aria-hidden="true" />
+                  <span className="tabular">{hwPillShortLabel}</span>
+                  <ChevronDownIcon size={13} />
+                </button>
+
+                <button
+                  type="button"
                   className="lang-toggle-btn"
                   aria-label={t.switchLangAria}
                   title="English / 繁體中文"
@@ -160,7 +212,10 @@ export default function App() {
                   aria-label={t.openSettingsAria}
                   aria-expanded={drawerOpen}
                   title={t.drawerTitle}
-                  onClick={() => setDrawerOpen(!drawerOpen)}
+                  onClick={() => {
+                    setHardwareDrawerOpen(false);
+                    setDrawerOpen(!drawerOpen);
+                  }}
                 >
                   <SlidersIcon size={18} />
                   {isStreaming && <span className="gear-active-dot" aria-hidden="true" />}
@@ -184,11 +239,31 @@ export default function App() {
               {viewMode === 'simple' ? (
                 <SimpleVisualView store={store} />
               ) : (
-                <DetailedDataView store={store} />
+                <DetailedDataView
+                  store={store}
+                  activeTab={detailedTab}
+                  onTabChange={setDetailedTab}
+                />
               )}
             </main>
           </div>
         </div>
+
+        {/* Top Header Quick 3-Node Battery Drawer */}
+        <HardwareStatusDrawer
+          store={store}
+          open={hardwareDrawerOpen}
+          onClose={() => setHardwareDrawerOpen(false)}
+          onOpenDevicesTab={() => {
+            setHardwareDrawerOpen(false);
+            setViewMode('detailed');
+            setDetailedTab('devices');
+          }}
+          onOpenSettings={() => {
+            setHardwareDrawerOpen(false);
+            setDrawerOpen(true);
+          }}
+        />
 
         {/* Slide-Over Settings, 20 Hz Simulator & Raw GATT Drawer */}
         <SettingsDrawer store={store} />

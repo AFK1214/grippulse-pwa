@@ -264,17 +264,59 @@ body,
 .brand-lockup {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  min-width: 0;
+}
+
+.brand-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   min-width: 0;
 }
 
 .brand-title {
   font-family: var(--display);
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 800;
   letter-spacing: -0.01em;
   line-height: 1;
   color: var(--text-primary);
+}
+
+.conn-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.conn-inline.live {
+  color: #86efac;
+}
+
+.conn-inline.live .conn-dot {
+  animation: pulse-soft 1.8s ease-in-out infinite;
+}
+
+.conn-inline.sim {
+  color: #7dd3fc;
+}
+
+.conn-inline.sim .conn-dot {
+  animation: pulse-soft 1.8s ease-in-out infinite;
+}
+
+.conn-inline.failsafe {
+  color: #fdba74;
+  animation: pulse-soft 1.3s ease-in-out infinite;
+}
+
+.conn-inline.offline {
+  color: var(--text-muted);
 }
 
 .conn-chip {
@@ -292,8 +334,8 @@ body,
 }
 
 .conn-dot {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 999px;
   background: currentColor;
 }
@@ -334,8 +376,52 @@ body,
 .header-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-shrink: 0;
+}
+
+.hw-pill-btn {
+  min-height: 40px;
+  padding: 6px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(30, 41, 59, 0.85);
+  color: var(--text-primary);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: background-color 180ms ease-out, border-color 180ms ease-out;
+}
+
+.hw-pill-btn:hover,
+.hw-pill-btn.active {
+  background: var(--surface-elevated);
+  border-color: var(--accent-green-border);
+}
+
+.hw-pill-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.hw-pill-dot.online {
+  background: var(--accent-green);
+  box-shadow: 0 0 8px rgba(34, 197, 94, 0.75);
+}
+
+.hw-pill-dot.warn {
+  background: var(--accent-orange);
+  box-shadow: 0 0 8px rgba(249, 115, 22, 0.75);
+  animation: pulse-soft 1.3s ease-in-out infinite;
+}
+
+.hw-pill-dot.standby {
+  background: #64748b;
 }
 
 .header-switcher-slot {
@@ -353,8 +439,8 @@ body,
 
 .lang-toggle-btn,
 .icon-gear-btn {
-  min-width: 44px;
-  min-height: 44px;
+  min-width: 40px;
+  min-height: 40px;
   border-radius: 12px;
   border: 1px solid var(--border-subtle);
   background: rgba(30, 41, 59, 0.65);
@@ -365,6 +451,25 @@ body,
   gap: 6px;
   position: relative;
   transition: background-color 180ms ease-out, border-color 180ms ease-out, color 180ms ease-out;
+}
+
+@media (min-width: 420px) {
+  .header-actions {
+    gap: 8px;
+  }
+
+  .hw-pill-btn {
+    min-height: 44px;
+    padding: 6px 11px;
+    font-size: 11.5px;
+    gap: 6px;
+  }
+
+  .lang-toggle-btn,
+  .icon-gear-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 
 .lang-toggle-btn {
@@ -535,10 +640,10 @@ body,
   border: 1px solid var(--border-subtle);
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.48), 0 1px 0 rgba(248, 250, 252, 0.05) inset;
   border-radius: 20px;
-  padding: 16px;
+  padding: 20px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
   position: relative;
   transition: border-color 180ms ease-out;
 }
@@ -549,10 +654,10 @@ body,
   border: 1px solid rgba(148, 163, 184, 0.22);
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.62), 0 1px 0 rgba(248, 250, 252, 0.08) inset;
   border-radius: 24px;
-  padding: 18px 16px 16px;
+  padding: 20px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
   position: relative;
   overflow: hidden;
   transition: border-color 220ms ease-out, background 220ms ease-out;
@@ -600,10 +705,10 @@ body,
 }
 
 .card-kicker {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   color: var(--text-muted);
   display: inline-flex;
   align-items: center;
@@ -982,6 +1087,90 @@ body,
 /* ============================================================================
    View B: Detailed Data Bento Specifics
    ============================================================================ */
+.subtab-bar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 5px;
+  border-radius: 16px;
+  background: var(--surface-primary);
+  border: 1px solid var(--border-subtle);
+}
+
+.subtab-btn {
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: background-color 180ms ease-out, border-color 180ms ease-out, color 180ms ease-out;
+}
+
+.subtab-btn:hover {
+  color: var(--text-primary);
+}
+
+.subtab-btn.active {
+  background: var(--surface-elevated);
+  border-color: var(--accent-green-border);
+  color: var(--text-primary);
+}
+
+.subtab-btn.active svg {
+  color: var(--accent-green);
+}
+
+.accordion-toggle {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--surface-inset);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  transition: background-color 180ms ease-out, border-color 180ms ease-out, color 180ms ease-out;
+}
+
+.accordion-toggle:hover {
+  background: var(--surface-elevated);
+  border-color: var(--accent-sky-border);
+  color: var(--text-primary);
+}
+
+.accordion-chevron {
+  display: inline-flex;
+  align-items: center;
+  transition: transform 200ms ease-out;
+}
+
+.accordion-chevron.open {
+  transform: rotate(180deg);
+}
+
+.accordion-panel {
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--surface-inset);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
 .live-strip-row {
   display: flex;
   align-items: center;
@@ -1008,10 +1197,10 @@ body,
   background: var(--surface-inset);
   border: 1px solid var(--border-subtle);
   border-radius: 14px;
-  padding: 12px;
+  padding: 14px 12px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
   min-width: 0;
 }
 
@@ -1027,9 +1216,9 @@ body,
 }
 
 .stat-lbl {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
   color: var(--text-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -1038,10 +1227,16 @@ body,
 
 .stat-val {
   font-family: var(--display);
-  font-size: 22px;
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.01em;
+  font-size: clamp(25px, 6.8vw, 32px);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+@media (min-width: 420px) {
+  .stat-val {
+    font-size: 32px;
+  }
 }
 
 .balance-bar-track {
@@ -1283,6 +1478,45 @@ body,
   font-size: 12.5px;
   line-height: 1.5;
   color: #fecdd3;
+}
+
+/* ============================================================================
+   PDF Export Preview Modal
+   ============================================================================ */
+.pdf-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(2, 6, 23, 0.8);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.pdf-modal {
+  width: 100%;
+  max-width: 440px;
+  background: var(--surface-primary);
+  border: 1px solid var(--border-strong);
+  border-radius: 22px;
+  padding: 22px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.78);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pdf-filename-box {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bg-oled);
+  border: 1px solid var(--border-subtle);
+  font-size: 11px;
+  color: #7dd3fc;
+  word-break: break-all;
+  line-height: 1.45;
 }
 
 /* ============================================================================
