@@ -25,7 +25,7 @@ export function AsiTrendChart({ history, language }: AsiTrendChartProps) {
   const activeItem = ordered[safeIdx];
 
   const width = 360;
-  const height = 170;
+  const height = 172;
   const padLeft = 34;
   const padRight = 14;
   const padTop = 18;
@@ -63,17 +63,17 @@ export function AsiTrendChart({ history, language }: AsiTrendChartProps) {
           width: '100%',
           height: 'auto',
           display: 'block',
-          background: '#090b10',
+          background: '#020617',
           borderRadius: '14px',
-          border: '1px solid rgba(255,255,255,0.06)',
+          border: '1px solid rgba(148, 163, 184, 0.16)',
         }}
         role="img"
         aria-label={t.asiTrendHeading}
       >
         <defs>
           <linearGradient id="asiAreaGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#22d3ee" stopOpacity="0.28" />
-            <stop offset="100%" stopColor="#22d3ee" stopOpacity="0.02" />
+            <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="#38BDF8" stopOpacity="0.02" />
           </linearGradient>
         </defs>
 
@@ -82,8 +82,8 @@ export function AsiTrendChart({ history, language }: AsiTrendChartProps) {
           const y = padTop + plotH - (tick / yMax) * plotH;
           return (
             <g key={tick}>
-              <line x1={padLeft} y1={y} x2={width - padRight} y2={y} stroke="#1e293b" strokeWidth="1" />
-              <text x={padLeft - 5} y={y + 3} textAnchor="end" fontSize="9" fill="#7e92b5" className="tabular">
+              <line x1={padLeft} y1={y} x2={width - padRight} y2={y} stroke="#1E293B" strokeWidth="1" />
+              <text x={padLeft - 5} y={y + 3} textAnchor="end" fontSize="9" fill="#94A3B8" className="tabular">
                 {tick}%
               </text>
             </g>
@@ -95,17 +95,17 @@ export function AsiTrendChart({ history, language }: AsiTrendChartProps) {
           y1={limitY}
           x2={width - padRight}
           y2={limitY}
-          stroke="#ef4444"
+          stroke="#F43F5E"
           strokeWidth="1.2"
           strokeDasharray="4 3"
         />
         <rect
-          x={width - padRight - 58}
+          x={width - padRight - 60}
           y={limitY - 14}
-          width="56"
+          width="58"
           height="13"
           rx="4"
-          fill="rgba(11, 15, 25, 0.88)"
+          fill="rgba(2, 6, 23, 0.9)"
         />
         <text
           x={width - padRight - 5}
@@ -113,14 +113,14 @@ export function AsiTrendChart({ history, language }: AsiTrendChartProps) {
           textAnchor="end"
           fontSize="8.5"
           fontWeight="700"
-          fill="#fb7185"
+          fill="#FDA4AF"
         >
           {t.limit15Text}
         </text>
 
         {areaPath && <path d={areaPath} fill="url(#asiAreaGrad)" />}
         {points.length > 1 && (
-          <path d={linePath} fill="none" stroke="#22d3ee" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          <path d={linePath} fill="none" stroke="#38BDF8" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
         )}
 
         {points.map((pt, idx) => {
@@ -130,15 +130,28 @@ export function AsiTrendChart({ history, language }: AsiTrendChartProps) {
             idx === 0 || idx === points.length - 1 || (points.length <= 7 && idx % 2 === 0);
 
           return (
-            <g key={pt.item.id} style={{ cursor: 'pointer' }} onClick={() => setActiveIdx(idx)}>
-              <circle cx={pt.x} cy={pt.y} r={isSelected ? 7 : 5} fill="transparent" />
+            <g
+              key={pt.item.id}
+              role="button"
+              tabIndex={0}
+              aria-label={`Session ${idx + 1} ASI ${pt.item.avgAsiPct.toFixed(1)}%`}
+              style={{ cursor: 'pointer' }}
+              onClick={() => setActiveIdx(idx)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setActiveIdx(idx);
+                }
+              }}
+            >
+              <circle cx={pt.x} cy={pt.y} r={isSelected ? 10 : 8} fill="transparent" />
               <circle
                 cx={pt.x}
                 cy={pt.y}
-                r={isSelected ? 4.8 : 3.4}
-                fill={overLimit ? '#ef4444' : '#10b981'}
-                stroke={isSelected ? '#ffffff' : '#0b0f19'}
-                strokeWidth={isSelected ? '1.6' : '1.2'}
+                r={isSelected ? 5 : 3.6}
+                fill={overLimit ? '#F43F5E' : '#22C55E'}
+                stroke={isSelected ? '#F8FAFC' : '#020617'}
+                strokeWidth={isSelected ? '1.8' : '1.2'}
               />
               {showLabel && (
                 <text
@@ -146,7 +159,7 @@ export function AsiTrendChart({ history, language }: AsiTrendChartProps) {
                   y={height - 8}
                   textAnchor="middle"
                   fontSize="8.5"
-                  fill={idx === points.length - 1 ? '#22d3ee' : '#7e92b5'}
+                  fill={idx === points.length - 1 ? '#38BDF8' : '#94A3B8'}
                   fontWeight={idx === points.length - 1 ? '700' : '500'}
                 >
                   {idx === points.length - 1
@@ -166,11 +179,11 @@ export function AsiTrendChart({ history, language }: AsiTrendChartProps) {
             justifyContent: 'space-between',
             alignItems: 'center',
             gap: '8px',
-            padding: '8px 11px',
-            borderRadius: '10px',
-            background: '#090b10',
-            border: '1px solid rgba(255,255,255,0.08)',
-            fontSize: '11px',
+            padding: '9px 12px',
+            borderRadius: '11px',
+            background: '#020617',
+            border: '1px solid var(--border-subtle)',
+            fontSize: '11.5px',
           }}
         >
           <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>
@@ -183,7 +196,7 @@ export function AsiTrendChart({ history, language }: AsiTrendChartProps) {
             style={{
               fontWeight: 800,
               color:
-                activeItem.avgAsiPct > BIOMECHANICS.ASI_THRESHOLD_PCT ? '#fb7185' : '#34d399',
+                activeItem.avgAsiPct > BIOMECHANICS.ASI_THRESHOLD_PCT ? '#FDA4AF' : '#4ADE80',
               whiteSpace: 'nowrap',
             }}
           >

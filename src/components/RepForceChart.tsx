@@ -20,8 +20,8 @@ export function RepForceChart({ reps, mode, language }: RepForceChartProps) {
           textAlign: 'center',
           fontSize: '12px',
           color: 'var(--text-muted)',
-          background: '#0b0f19',
-          borderRadius: '12px',
+          background: '#020617',
+          borderRadius: '14px',
           border: '1px dashed var(--border-subtle)',
         }}
       >
@@ -31,10 +31,10 @@ export function RepForceChart({ reps, mode, language }: RepForceChartProps) {
   }
 
   const width = 360;
-  const height = 192;
+  const height = 194;
   const padLeft = 34;
   const padRight = 10;
-  const padTop = 24;
+  const padTop = 26;
   const padBottom = 26;
   const plotW = width - padLeft - padRight;
   const plotH = height - padTop - padBottom;
@@ -59,16 +59,25 @@ export function RepForceChart({ reps, mode, language }: RepForceChartProps) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11px' }}>
         <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: 'var(--text-secondary)' }}>
-            <span style={{ width: 9, height: 9, borderRadius: 2, background: '#22d3ee', display: 'inline-block' }} />
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', color: 'var(--text-secondary)' }}>
+            <span style={{ width: 9, height: 9, borderRadius: 2, background: '#38BDF8', display: 'inline-block' }} />
             {t.chartLeftLegend}
           </span>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: 'var(--text-secondary)' }}>
-            <span style={{ width: 9, height: 9, borderRadius: 2, background: '#f59e0b', display: 'inline-block' }} />
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', color: 'var(--text-secondary)' }}>
+            <span style={{ width: 9, height: 9, borderRadius: 2, background: '#F97316', display: 'inline-block' }} />
             {t.chartRightLegend}
           </span>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: '#fca5a5' }}>
-            <span style={{ width: 9, height: 9, borderRadius: 2, background: 'rgba(239,68,68,0.45)', border: '1px solid #ef4444', display: 'inline-block' }} />
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', color: '#FDA4AF' }}>
+            <span
+              style={{
+                width: 9,
+                height: 9,
+                borderRadius: 2,
+                background: 'rgba(244, 63, 94, 0.38)',
+                border: '1px solid #F43F5E',
+                display: 'inline-block',
+              }}
+            />
             {t.chartAsiOverLegend}
           </span>
         </div>
@@ -80,9 +89,9 @@ export function RepForceChart({ reps, mode, language }: RepForceChartProps) {
           width: '100%',
           height: 'auto',
           display: 'block',
-          background: '#090b10',
+          background: '#020617',
           borderRadius: '14px',
-          border: '1px solid rgba(255,255,255,0.06)',
+          border: '1px solid rgba(148, 163, 184, 0.16)',
         }}
         role="img"
         aria-label={t.perRepForceHeading}
@@ -96,7 +105,7 @@ export function RepForceChart({ reps, mode, language }: RepForceChartProps) {
                 y1={y}
                 x2={width - padRight}
                 y2={y}
-                stroke="#1e293b"
+                stroke="#1E293B"
                 strokeWidth="1"
                 strokeDasharray={tick === 0 ? undefined : '3 3'}
               />
@@ -105,7 +114,7 @@ export function RepForceChart({ reps, mode, language }: RepForceChartProps) {
                 y={y + 3}
                 textAnchor="end"
                 fontSize="9"
-                fill="#7e92b5"
+                fill="#94A3B8"
                 className="tabular"
               >
                 {tick}
@@ -123,13 +132,31 @@ export function RepForceChart({ reps, mode, language }: RepForceChartProps) {
           const leftY = padTop + plotH - leftH;
           const rightY = padTop + plotH - rightH;
           const isSelected = inspectedRep?.repNumber === rep.repNumber;
+          const topBarY = Math.min(leftY, rightY);
 
           return (
             <g
               key={rep.repNumber}
+              role="button"
+              tabIndex={0}
+              aria-label={`Rep ${rep.repNumber}`}
               style={{ cursor: 'pointer' }}
               onClick={() => setSelectedRep(rep.repNumber)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setSelectedRep(rep.repNumber);
+                }
+              }}
             >
+              <rect
+                x={cx - groupW * 0.46}
+                y={padTop - 4}
+                width={groupW * 0.92}
+                height={plotH + 22}
+                fill="transparent"
+              />
+
               {rep.exceededAsi && (
                 <rect
                   x={cx - groupW * 0.44}
@@ -137,9 +164,9 @@ export function RepForceChart({ reps, mode, language }: RepForceChartProps) {
                   width={groupW * 0.88}
                   height={plotH + 2}
                   rx="4"
-                  fill="rgba(239, 68, 68, 0.14)"
-                  stroke="rgba(239, 68, 68, 0.45)"
-                  strokeWidth="0.8"
+                  fill="rgba(244, 63, 94, 0.14)"
+                  stroke="rgba(244, 63, 94, 0.5)"
+                  strokeWidth="0.9"
                 />
               )}
 
@@ -151,8 +178,8 @@ export function RepForceChart({ reps, mode, language }: RepForceChartProps) {
                   height={plotH + 2}
                   rx="4"
                   fill="none"
-                  stroke="#22d3ee"
-                  strokeWidth="1.2"
+                  stroke="#38BDF8"
+                  strokeWidth="1.25"
                 />
               )}
 
@@ -162,7 +189,7 @@ export function RepForceChart({ reps, mode, language }: RepForceChartProps) {
                 width={barW}
                 height={Math.max(2, leftH)}
                 rx="2"
-                fill="#22d3ee"
+                fill="#38BDF8"
               />
               <rect
                 x={rightX}
@@ -170,33 +197,23 @@ export function RepForceChart({ reps, mode, language }: RepForceChartProps) {
                 width={barW}
                 height={Math.max(2, rightH)}
                 rx="2"
-                fill={rep.exceededAsi ? '#ef4444' : '#f59e0b'}
+                fill={rep.exceededAsi ? '#F43F5E' : '#F97316'}
               />
 
               {rep.exceededAsi && (
-                <text
-                  x={cx}
-                  y={padTop - 7}
-                  textAnchor="middle"
-                  fontSize="7.5"
-                  fontWeight="700"
-                  fill="#fca5a5"
-                >
-                  !
-                </text>
+                <circle
+                  cx={cx}
+                  cy={padTop - 9}
+                  r="3.2"
+                  fill="#F43F5E"
+                />
               )}
 
               {mode === 'A' && rep.brakeCueTriggered && (
-                <text
-                  x={cx}
-                  y={Math.min(leftY, rightY) - 4}
-                  textAnchor="middle"
-                  fontSize="8.5"
-                  fontWeight="800"
-                  fill="#fbbf24"
-                >
-                  ⚠
-                </text>
+                <polygon
+                  points={`${cx},${Math.max(10, topBarY - 12)} ${cx - 4.5},${Math.max(17, topBarY - 5)} ${cx + 4.5},${Math.max(17, topBarY - 5)}`}
+                  fill="#F97316"
+                />
               )}
 
               <text
@@ -205,7 +222,7 @@ export function RepForceChart({ reps, mode, language }: RepForceChartProps) {
                 textAnchor="middle"
                 fontSize="9"
                 fontWeight={isSelected ? '800' : '600'}
-                fill={isSelected ? '#22d3ee' : rep.exceededAsi ? '#fca5a5' : '#94a3b8'}
+                fill={isSelected ? '#38BDF8' : rep.exceededAsi ? '#FDA4AF' : '#94A3B8'}
                 className="tabular"
               >
                 {rep.repNumber}
@@ -223,11 +240,11 @@ export function RepForceChart({ reps, mode, language }: RepForceChartProps) {
             alignItems: 'center',
             flexWrap: 'wrap',
             gap: '6px',
-            padding: '8px 11px',
-            borderRadius: '10px',
-            background: '#090b10',
-            border: '1px solid rgba(255,255,255,0.08)',
-            fontSize: '11px',
+            padding: '9px 12px',
+            borderRadius: '11px',
+            background: '#020617',
+            border: '1px solid var(--border-subtle)',
+            fontSize: '11.5px',
           }}
         >
           <span className="tabular" style={{ fontWeight: 700, color: 'var(--text-primary)' }}>
@@ -239,10 +256,13 @@ export function RepForceChart({ reps, mode, language }: RepForceChartProps) {
             className="tabular"
             style={{
               fontWeight: 800,
-              color: inspectedRep.exceededAsi ? '#fb7185' : '#34d399',
+              color: inspectedRep.exceededAsi ? '#FDA4AF' : '#4ADE80',
             }}
           >
-            ASI {inspectedRep.avgAsiPct > 0 ? `+${inspectedRep.avgAsiPct.toFixed(1)}%` : `${inspectedRep.avgAsiPct.toFixed(1)}%`}
+            ASI{' '}
+            {inspectedRep.avgAsiPct > 0
+              ? `+${inspectedRep.avgAsiPct.toFixed(1)}%`
+              : `${inspectedRep.avgAsiPct.toFixed(1)}%`}
             {mode === 'A' && inspectedRep.eccentricDurationSec > 0
               ? ` · ${language === 'zh-Hant' ? '離心' : 'Ecc'} ${inspectedRep.eccentricDurationSec.toFixed(1)}s`
               : ''}

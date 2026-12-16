@@ -167,6 +167,14 @@ export interface TranslationStrings {
   chartNoHistory: string;
   chartNow: string;
 
+  tierElite: string;
+  tierSolid: string;
+  tierFocus: string;
+  streakLabel: string;
+  streakUnit: string;
+  openDrawerLabel: string;
+  closeDrawerAria: string;
+
   // Settings Drawer
   drawerKicker: string;
   drawerTitle: string;
@@ -290,8 +298,8 @@ export const TRANSLATIONS: Record<Language, TranslationStrings> = {
       'Use Chrome/Edge on Android or Desktop for hardware pairing, or try Demo Mode below.',
     openInBluefy: 'Open in Bluefy App',
     copyHttpsLink: 'Copy HTTPS Link',
-    linkCopiedShort: '✓ Link Copied',
-    linkCopiedToast: '✓ HTTPS link copied — paste into Bluefy or Chrome/Edge',
+    linkCopiedShort: 'Link Copied',
+    linkCopiedToast: 'HTTPS link copied — paste into Bluefy or Chrome/Edge',
     ofRepsPrefix: 'of',
     repsUnit: 'reps',
     openSetLabel: 'OPEN',
@@ -299,7 +307,7 @@ export const TRANSLATIONS: Record<Language, TranslationStrings> = {
     resumeSet: 'Resume Set',
     bilateralBalance: 'Bilateral Balance',
     wristCueActive: 'Wrist Cue Active',
-    inZone: 'In Zone ✓',
+    inZone: 'In Zone',
     standby: 'Standby',
     readyHeadline: 'Ready When You Are',
     readySubStreaming: 'Grip the handle to track live left/right balance',
@@ -318,7 +326,7 @@ export const TRANSLATIONS: Record<Language, TranslationStrings> = {
     tempoLift: 'Lift',
     tempoControlled: 'Controlled',
     tempoTooFast: 'Too Fast',
-    controlledTempoOk: 'Controlled Tempo ✓',
+    controlledTempoOk: 'Controlled Tempo',
     loweringTooFastMsg: 'Lowering Too Fast — Control the Drop!',
     setComplete: 'Set Complete',
     latestSetRecap: 'Latest Set Recap',
@@ -333,7 +341,7 @@ export const TRANSLATIONS: Record<Language, TranslationStrings> = {
     connectGripPulse: 'Connect GripPulse',
     scanningGripPulse: 'Scanning for GripPulse...',
     openInBluefyConnect: 'Open in Bluefy to Connect',
-    tryDemoWorkout: 'Try 20 Hz Demo Workout →',
+    tryDemoWorkout: 'Try 20 Hz Demo Workout',
     startSet: 'Start Set',
     finishSet: 'Finish Set',
 
@@ -344,17 +352,17 @@ export const TRANSLATIONS: Record<Language, TranslationStrings> = {
     leftForce: 'Left Force',
     rightForce: 'Right Force',
     signedAsi: 'Signed ASI',
-    hapticTriggeredBanner: '⚡ ESP-NOW Wrist Haptic Triggered (>15% ASI)',
+    hapticTriggeredBanner: 'ESP-NOW Wrist Haptic Triggered (>15% ASI)',
     hapticLeftBadge: 'HAPTIC: L-WRIST',
     hapticRightBadge: 'HAPTIC: R-WRIST',
-    limit15Label: '▲ 15% LIMIT ▲',
+    limit15Label: '15% LIMIT',
     zoneAPull: 'Zone A (Pull)',
     zoneBPush: 'Zone B (Push)',
     modeAKinematicsHeading: 'Mode A Cable-Stack Kinematics',
     heightLabel: 'Height h(t)',
     vHandleLabel: 'v_handle',
     pRelLabel: 'P_rel (L / R)',
-    brakeActiveBanner: '⚠ ECCENTRIC BRAKE CUE ACTIVE',
+    brakeActiveBanner: 'ECCENTRIC BRAKE CUE ACTIVE',
     modeBTelemetryHeading: 'Mode B Pinless Telemetry',
     modeBNotice:
       'Height, velocity, P_rel, and eccentric brake metrics are hidden in Mode B (glove IMUs omitted by design).',
@@ -415,6 +423,14 @@ export const TRANSLATIONS: Record<Language, TranslationStrings> = {
     chartAsiOverLegend: 'ASI > 15%',
     chartNoHistory: 'No historical sets logged yet.',
     chartNow: 'Now',
+
+    tierElite: 'S-TIER',
+    tierSolid: 'A-TIER',
+    tierFocus: 'B-TIER',
+    streakLabel: 'Balanced Streak',
+    streakUnit: 'sets',
+    openDrawerLabel: 'Hardware & Sim',
+    closeDrawerAria: 'Close settings drawer',
 
     drawerKicker: 'Settings & Telemetry Console',
     drawerTitle: 'Hardware, Sim & GATT',
@@ -506,8 +522,8 @@ export const TRANSLATIONS: Record<Language, TranslationStrings> = {
       '請使用 Android / 桌面版 Chrome 或 Edge 連接真實硬件，或直接於下方試用 20 Hz 模擬模式。',
     openInBluefy: '於 Bluefy App 開啟',
     copyHttpsLink: '複製 HTTPS 連結',
-    linkCopiedShort: '✓ 已複製連結',
-    linkCopiedToast: '✓ 已複製 HTTPS 連結 — 請貼上至 Bluefy 或 Chrome/Edge',
+    linkCopiedShort: '已複製連結',
+    linkCopiedToast: '已複製 HTTPS 連結 — 請貼上至 Bluefy 或 Chrome/Edge',
     ofRepsPrefix: '目標',
     repsUnit: '下',
     openSetLabel: '自由組',
@@ -515,7 +531,7 @@ export const TRANSLATIONS: Record<Language, TranslationStrings> = {
     resumeSet: '繼續訓練',
     bilateralBalance: '左右發力平衡',
     wristCueActive: '腕部提示觸發中',
-    inZone: '平衡區間 ✓',
+    inZone: '平衡區間',
     standby: '待機中',
     readyHeadline: '準備就緒，隨時開始',
     readySubStreaming: '握緊手把即可即時追蹤雙手發力平衡',
@@ -534,7 +550,7 @@ export const TRANSLATIONS: Record<Language, TranslationStrings> = {
     tempoLift: '發力拉起',
     tempoControlled: '受控下放',
     tempoTooFast: '下放過快',
-    controlledTempoOk: '節奏穩定受控 ✓',
+    controlledTempoOk: '節奏穩定受控',
     loweringTooFastMsg: '下放過快 — 請控制下放速度！',
     setComplete: '本組完成',
     latestSetRecap: '最近一組回顧',
@@ -549,7 +565,7 @@ export const TRANSLATIONS: Record<Language, TranslationStrings> = {
     connectGripPulse: '連接 GripPulse',
     scanningGripPulse: '正在搜尋 GripPulse...',
     openInBluefyConnect: '於 Bluefy 開啟並連接',
-    tryDemoWorkout: '試用 20 Hz 模擬訓練 →',
+    tryDemoWorkout: '試用 20 Hz 模擬訓練',
     startSet: '開始訓練組',
     finishSet: '完成本組',
 
@@ -560,17 +576,17 @@ export const TRANSLATIONS: Record<Language, TranslationStrings> = {
     leftForce: '左側力量',
     rightForce: '右側力量',
     signedAsi: '有向 ASI',
-    hapticTriggeredBanner: '⚡ ESP-NOW 手腕觸覺提示已觸發 (>15% ASI)',
+    hapticTriggeredBanner: 'ESP-NOW 手腕觸覺提示已觸發 (>15% ASI)',
     hapticLeftBadge: '觸覺：左腕',
     hapticRightBadge: '觸覺：右腕',
-    limit15Label: '▲ 15% 上限 ▲',
+    limit15Label: '15% 上限',
     zoneAPull: 'A 區（指根拉力）',
     zoneBPush: 'B 區（掌跟推力）',
     modeAKinematicsHeading: '模式 A 鋼索配重運動學',
     heightLabel: '高度 h(t)',
     vHandleLabel: '手把速度',
     pRelLabel: 'P_rel (左/右)',
-    brakeActiveBanner: '⚠ 離心剎車警告觸發',
+    brakeActiveBanner: '離心剎車警告觸發',
     modeBTelemetryHeading: '模式 B 無插銷遙測',
     modeBNotice:
       '模式 B（史密斯機／槓鈴）因刻意省去手套 IMU 以免漂移並控制成本，故自動隱藏高度、速度、P_rel 與離心剎車指標。',
@@ -630,6 +646,14 @@ export const TRANSLATIONS: Record<Language, TranslationStrings> = {
     chartAsiOverLegend: 'ASI > 15%',
     chartNoHistory: '暫無歷史訓練紀錄。',
     chartNow: '最新',
+
+    tierElite: 'S 級',
+    tierSolid: 'A 級',
+    tierFocus: 'B 級',
+    streakLabel: '平衡連勝',
+    streakUnit: '組',
+    openDrawerLabel: '硬件與模擬',
+    closeDrawerAria: '關閉設定抽屜',
 
     drawerKicker: '設定與遙測主控台',
     drawerTitle: '硬件、模擬與 GATT',

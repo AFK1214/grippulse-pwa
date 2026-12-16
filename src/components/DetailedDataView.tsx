@@ -8,6 +8,18 @@ import {
 import type { WorkoutStore } from '../store/useWorkoutStore';
 import { buildPdfFilename, exportSetToPdf } from '../utils/pdfExport';
 import { AsiTrendChart } from './AsiTrendChart';
+import {
+  AlertTriangleIcon,
+  BatteryIcon,
+  CableIcon,
+  DumbbellIcon,
+  FileTextIcon,
+  LayersIcon,
+  PlayIcon,
+  ShieldCheckIcon,
+  SquareIcon,
+  ZapIcon,
+} from './Icons';
 import { RepForceChart } from './RepForceChart';
 
 interface DetailedDataViewProps {
@@ -92,36 +104,38 @@ export function DetailedDataView({ store }: DetailedDataViewProps) {
   return (
     <div className="bento-detailed">
       {/* Row 1 (span-12): Telemetry Command Bar */}
-      <section className="bento-card span-12 no-print" style={{ padding: '14px 20px' }}>
+      <section className="bento-card span-12 no-print" style={{ padding: '14px 16px' }}>
         <div className="live-strip-row">
           <div className="live-strip-meta">
             <span className={`mode-chip ${isModeB ? 'mode-b' : 'mode-a'}`}>
-              {isModeB ? t.modeBPinless : `${t.modeAPinlessNo} · k=${effPulleyK}`}
+              {isModeB ? <DumbbellIcon size={13} /> : <CableIcon size={13} />}
+              <span>{isModeB ? t.modeBPinless : `${t.modeAPinlessNo} · k=${effPulleyK}`}</span>
             </span>
-            <span className="tabular" style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--text-primary)' }}>
+            <span className="tabular" style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)' }}>
               {translateExercise(exerciseName, language)} · {hudSnapshot.repsCompleted}/
               {repTarget > 0 ? repTarget : t.openSetLabel} {t.repsUnit}
             </span>
             {hudSnapshot.setActive && (
-              <span className="phase-pill tabular" style={{ color: 'var(--cyan)' }}>
+              <span className="phase-pill mono" style={{ color: '#7DD3FC' }}>
                 {formatSetTimer(hudSnapshot.tutSec)}
               </span>
             )}
             {latestFrame && (
-              <span className="mono" style={{ fontSize: '11px', color: 'var(--volt)', fontWeight: 700 }}>
+              <span className="mono" style={{ fontSize: '11px', color: '#4ADE80', fontWeight: 700 }}>
                 {t.crcOk} · #{latestFrame.seq}
               </span>
             )}
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
             {!hudSnapshot.setActive ? (
               <button
                 type="button"
                 className="btn btn-start btn-sm"
                 onClick={actions.startTrainingSet}
               >
-                {t.startSet}
+                <PlayIcon size={14} />
+                <span>{t.startSet}</span>
               </button>
             ) : (
               <button
@@ -129,7 +143,8 @@ export function DetailedDataView({ store }: DetailedDataViewProps) {
                 className="btn btn-finish btn-sm"
                 onClick={actions.endSetAndAnalyze}
               >
-                {t.finishSet}
+                <SquareIcon size={14} />
+                <span>{t.finishSet}</span>
               </button>
             )}
             <button
@@ -137,14 +152,16 @@ export function DetailedDataView({ store }: DetailedDataViewProps) {
               className="btn btn-surface btn-sm"
               onClick={() => exportSetToPdf(selectedSet, language)}
             >
-              {t.exportPdf}
+              <FileTextIcon size={14} />
+              <span>{t.exportPdf}</span>
             </button>
           </div>
         </div>
+
         <div
           className="mono"
           style={{
-            fontSize: '10px',
+            fontSize: '10.5px',
             color: 'var(--text-muted)',
             overflow: 'hidden',
             textOverflow: 'ellipsis',
@@ -160,7 +177,7 @@ export function DetailedDataView({ store }: DetailedDataViewProps) {
       <section className="bento-card span-7">
         <div className="card-kicker-row">
           <span className="card-kicker">{t.bilateralForceHeading}</span>
-          <span className="tabular" style={{ fontSize: '11.5px', color: 'var(--text-muted)', fontWeight: 600 }}>
+          <span className="tabular" style={{ fontSize: '11.5px', color: 'var(--text-muted)', fontWeight: 700 }}>
             {t.totalForceLabel}: {totalF.toFixed(1)} N
           </span>
         </div>
@@ -168,14 +185,14 @@ export function DetailedDataView({ store }: DetailedDataViewProps) {
         <div className="metric-grid-3">
           <div className="stat-tile">
             <span className="stat-lbl">{t.leftForce}</span>
-            <span className="stat-val" style={{ color: '#22d3ee' }}>
+            <span className="stat-val" style={{ color: '#38BDF8' }}>
               {fL.toFixed(1)} <span style={{ fontSize: '12px', fontWeight: 600 }}>N</span>
             </span>
           </div>
 
           <div className="stat-tile">
             <span className="stat-lbl">{t.rightForce}</span>
-            <span className="stat-val" style={{ color: '#fbbf24' }}>
+            <span className="stat-val" style={{ color: '#FB923C' }}>
               {fR.toFixed(1)} <span style={{ fontSize: '12px', fontWeight: 600 }}>N</span>
             </span>
           </div>
@@ -184,7 +201,7 @@ export function DetailedDataView({ store }: DetailedDataViewProps) {
             <span className="stat-lbl">{t.signedAsi}</span>
             <span
               className="stat-val"
-              style={{ color: asiAlert ? 'var(--coral)' : 'var(--volt)' }}
+              style={{ color: asiAlert ? '#FDA4AF' : '#4ADE80' }}
             >
               {asiPct > 0 ? `+${asiPct.toFixed(1)}%` : `${asiPct.toFixed(1)}%`}
             </span>
@@ -196,29 +213,33 @@ export function DetailedDataView({ store }: DetailedDataViewProps) {
             style={{
               padding: '9px 12px',
               borderRadius: '12px',
-              background: 'var(--coral-soft)',
-              border: '1px solid var(--coral-border)',
-              color: '#fecdd3',
+              background: 'var(--accent-rose-soft)',
+              border: '1px solid var(--accent-rose-border)',
+              color: '#FECDD3',
               fontSize: '11.5px',
-              fontWeight: 800,
+              fontWeight: 700,
               display: 'flex',
               justifyContent: 'space-between',
+              alignItems: 'center',
               gap: '8px',
               flexWrap: 'wrap',
             }}
           >
-            <span>{t.hapticTriggeredBanner}</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+              <ZapIcon size={14} />
+              <span>{t.hapticTriggeredBanner}</span>
+            </span>
             <span>{hapticLeft ? t.hapticLeftBadge : t.hapticRightBadge}</span>
           </div>
         )}
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
           <div className="tabular" style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', fontWeight: 700 }}>
-            <span style={{ color: '#22d3ee' }}>
+            <span style={{ color: '#38BDF8' }}>
               {language === 'zh-Hant' ? '左' : 'L'} {leftSharePct.toFixed(1)}%
             </span>
             <span style={{ color: 'var(--text-muted)' }}>{t.limit15Label}</span>
-            <span style={{ color: '#fbbf24' }}>
+            <span style={{ color: '#FB923C' }}>
               {language === 'zh-Hant' ? '右' : 'R'} {rightSharePct.toFixed(1)}%
             </span>
           </div>
@@ -232,36 +253,39 @@ export function DetailedDataView({ store }: DetailedDataViewProps) {
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
           <div className="tabular" style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', fontWeight: 600 }}>
-            <span style={{ color: 'var(--volt)' }}>{t.zoneAPull}: {zoneAPullPct}%</span>
-            <span style={{ color: '#a5b4fc' }}>{t.zoneBPush}: {zoneBPushPct}%</span>
+            <span style={{ color: '#4ADE80' }}>
+              {t.zoneAPull}: {zoneAPullPct}%
+            </span>
+            <span style={{ color: '#A5B4FC' }}>
+              {t.zoneBPush}: {zoneBPushPct}%
+            </span>
           </div>
           <div className="zone-bar-track">
-            <div style={{ width: `${zoneAPullPct}%`, background: '#00e5a0', transition: 'width 150ms ease' }} />
-            <div style={{ width: `${zoneBPushPct}%`, background: '#6366f1', transition: 'width 150ms ease' }} />
+            <div style={{ width: `${zoneAPullPct}%`, background: '#22C55E', transition: 'width 150ms ease-out' }} />
+            <div style={{ width: `${zoneBPushPct}%`, background: '#818CF8', transition: 'width 150ms ease-out' }} />
           </div>
         </div>
       </section>
 
-      {/* Row 2 Right (span-5): Mode A Kinematics (with Vertical Stack Gauge) OR Mode B Notice */}
+      {/* Row 2 Right (span-5): Mode A Kinematics OR Mode B Notice */}
       {!isModeB ? (
         <section className="bento-card span-5">
           <div className="card-kicker-row">
             <span className="card-kicker">{t.modeAKinematicsHeading}</span>
-            <span className="tabular" style={{ fontSize: '11px', color: 'var(--cyan)', fontWeight: 700, whiteSpace: 'nowrap' }}>
+            <span className="mono" style={{ fontSize: '11px', color: '#7DD3FC', fontWeight: 700, whiteSpace: 'nowrap' }}>
               VL53L1X · k={effPulleyK}
             </span>
           </div>
 
           <div className="kinematics-split">
-            {/* Live Vertical Stack Elevation Column */}
             <div className="stack-column-box">
-              <span style={{ fontSize: '9.5px', fontWeight: 700, color: 'var(--text-muted)', textAlign: 'center' }}>
+              <span style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-muted)', textAlign: 'center' }}>
                 {t.stackColumnLabel}
               </span>
               <div className="stack-track">
                 <div className="stack-fill" style={{ height: `${heightPct}%` }} />
               </div>
-              <span className="display-num" style={{ fontSize: '13px', fontWeight: 700, color: 'var(--cyan)' }}>
+              <span className="display-num" style={{ fontSize: '14px', fontWeight: 700, color: '#7DD3FC' }}>
                 {heightMm}mm
               </span>
             </div>
@@ -271,15 +295,15 @@ export function DetailedDataView({ store }: DetailedDataViewProps) {
                 <span className="stat-lbl">{t.vHandleLabel}</span>
                 <span
                   className="stat-val"
-                  style={{ color: brakeActive ? 'var(--amber)' : 'var(--text-primary)' }}
+                  style={{ color: brakeActive ? '#FDBA74' : 'var(--text-primary)' }}
                 >
-                  {velHandleMs.toFixed(2)} <span style={{ fontSize: '11px' }}>m/s</span>
+                  {velHandleMs.toFixed(2)} <span style={{ fontSize: '12px' }}>m/s</span>
                 </span>
               </div>
 
               <div className="stat-tile">
                 <span className="stat-lbl">{t.pRelLabel}</span>
-                <span className="stat-val" style={{ fontSize: '17px', color: 'var(--cyan)' }}>
+                <span className="stat-val" style={{ fontSize: '19px', color: '#7DD3FC' }}>
                   {pRelLeft} / {pRelRight}
                 </span>
               </div>
@@ -289,23 +313,32 @@ export function DetailedDataView({ store }: DetailedDataViewProps) {
           {brakeActive && (
             <div
               style={{
-                padding: '8px 11px',
-                borderRadius: '10px',
-                background: 'var(--amber-soft)',
-                border: '1px solid var(--amber-border)',
-                color: '#fde68a',
+                padding: '9px 11px',
+                borderRadius: '11px',
+                background: 'var(--accent-orange-soft)',
+                border: '1px solid var(--accent-orange-border)',
+                color: '#FED7AA',
                 fontSize: '11.5px',
-                fontWeight: 800,
+                fontWeight: 700,
+                display: 'flex',
+                alignItems: 'center',
+                gap: '7px',
               }}
             >
-              {t.brakeActiveBanner} (v_stack {velStackMs.toFixed(2)} m/s)
+              <AlertTriangleIcon size={15} />
+              <span>
+                {t.brakeActiveBanner} (v_stack {velStackMs.toFixed(2)} m/s)
+              </span>
             </div>
           )}
         </section>
       ) : (
         <section className="bento-card span-5" style={{ justifyContent: 'center' }}>
           <div className="card-kicker-row">
-            <span className="card-kicker">{t.modeBTelemetryHeading}</span>
+            <span className="card-kicker">
+              <ShieldCheckIcon size={14} />
+              <span>{t.modeBTelemetryHeading}</span>
+            </span>
             <span className="mode-chip mode-b">{t.glovesOnly}</span>
           </div>
           <div style={{ fontSize: '13px', color: 'var(--text-muted)', lineHeight: 1.55 }}>
@@ -327,6 +360,7 @@ export function DetailedDataView({ store }: DetailedDataViewProps) {
         {workoutHistory.length > 1 && (
           <select
             className="select-dark no-print"
+            aria-label={t.perRepForceHeading}
             value={selectedSet.id}
             onChange={(e) => setSelectedSetId(e.target.value)}
           >
@@ -343,7 +377,7 @@ export function DetailedDataView({ store }: DetailedDataViewProps) {
         <div className="metric-grid-3">
           <div className="stat-tile">
             <span className="stat-lbl">{t.scoreLabel}</span>
-            <span className="stat-val" style={{ color: selectedSet.executionScorePct >= 90 ? 'var(--volt)' : 'var(--amber)' }}>
+            <span className="stat-val" style={{ color: selectedSet.executionScorePct >= 90 ? '#4ADE80' : '#FDBA74' }}>
               {selectedSet.executionScorePct}%
             </span>
           </div>
@@ -353,7 +387,7 @@ export function DetailedDataView({ store }: DetailedDataViewProps) {
           </div>
           <div className="stat-tile">
             <span className="stat-lbl">{t.avgAsiLabel}</span>
-            <span className="stat-val" style={{ color: selectedSet.avgAsiPct > 15 ? 'var(--coral)' : 'var(--volt)' }}>
+            <span className="stat-val" style={{ color: selectedSet.avgAsiPct > 15 ? '#FDA4AF' : '#4ADE80' }}>
               {selectedSet.avgAsiPct.toFixed(1)}%
             </span>
           </div>
@@ -362,14 +396,19 @@ export function DetailedDataView({ store }: DetailedDataViewProps) {
         <RepForceChart reps={selectedSet.reps} mode={selectedSet.mode} language={language} />
 
         {!selectedIsModeB && (
-          <div className="tabular" style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11.5px', color: 'var(--text-muted)' }}>
+          <div className="tabular" style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: 'var(--text-muted)' }}>
             <span>
-              {t.brakeCuesLabel}: <strong style={{ color: selectedSet.brakeCueCount > 0 ? 'var(--amber)' : 'var(--volt)' }}>{selectedSet.brakeCueCount}</strong>
+              {t.brakeCuesLabel}:{' '}
+              <strong style={{ color: selectedSet.brakeCueCount > 0 ? '#FDBA74' : '#4ADE80' }}>
+                {selectedSet.brakeCueCount}
+              </strong>
               {selectedSet.brakeCueReps.length > 0
                 ? ` (${selectedSet.brakeCueReps.map((r) => (language === 'zh-Hant' ? `第${r}下` : `${t.repShort} ${r}`)).join(', ')})`
                 : ''}
             </span>
-            <span>{t.peakPrelLabel}: <strong style={{ color: 'var(--cyan)' }}>{selectedSet.peakPrelIndex}</strong></span>
+            <span>
+              {t.peakPrelLabel}: <strong style={{ color: '#7DD3FC' }}>{selectedSet.peakPrelIndex}</strong>
+            </span>
           </div>
         )}
       </section>
@@ -378,7 +417,7 @@ export function DetailedDataView({ store }: DetailedDataViewProps) {
       <section className="bento-card span-6">
         <div className="card-kicker-row">
           <span className="card-kicker">{t.asiTrendHeading}</span>
-          <span style={{ fontSize: '11px', color: 'var(--coral)', fontWeight: 700, whiteSpace: 'nowrap' }}>
+          <span style={{ fontSize: '11px', color: '#FDA4AF', fontWeight: 700, whiteSpace: 'nowrap' }}>
             {t.limit15Text}
           </span>
         </div>
@@ -388,7 +427,10 @@ export function DetailedDataView({ store }: DetailedDataViewProps) {
       {/* Row 4 Left (span-5): 3-Node Battery Pods */}
       <section className="bento-card span-5">
         <div className="card-kicker-row">
-          <span className="card-kicker">{t.gearStatus}</span>
+          <span className="card-kicker">
+            <BatteryIcon size={14} />
+            <span>{t.gearStatus}</span>
+          </span>
           <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>3 × 500 mAh LiPo</span>
         </div>
 
@@ -400,9 +442,9 @@ export function DetailedDataView({ store }: DetailedDataViewProps) {
               <div
                 key={node.name}
                 style={{
-                  padding: '11px 13px',
+                  padding: '12px 13px',
                   borderRadius: '14px',
-                  background: 'rgba(7, 8, 11, 0.62)',
+                  background: 'var(--surface-inset)',
                   border: '1px solid var(--border-subtle)',
                   display: 'flex',
                   flexDirection: 'column',
@@ -413,7 +455,7 @@ export function DetailedDataView({ store }: DetailedDataViewProps) {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12px' }}>
                   <div>
                     <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{node.name}</div>
-                    <div style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>{node.status}</div>
+                    <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{node.status}</div>
                   </div>
                   {node.pct === null ? (
                     <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)' }}>{t.absentShort}</span>
@@ -422,13 +464,13 @@ export function DetailedDataView({ store }: DetailedDataViewProps) {
                       {lowBat && (
                         <span
                           style={{
-                            fontSize: '9.5px',
-                            fontWeight: 800,
-                            padding: '2px 6px',
+                            fontSize: '10px',
+                            fontWeight: 700,
+                            padding: '2px 7px',
                             borderRadius: '999px',
-                            background: 'var(--amber-soft)',
-                            color: 'var(--amber)',
-                            border: '1px solid var(--amber-border)',
+                            background: 'var(--accent-orange-soft)',
+                            color: '#FDBA74',
+                            border: '1px solid var(--accent-orange-border)',
                           }}
                         >
                           &lt;3.4V
@@ -437,9 +479,9 @@ export function DetailedDataView({ store }: DetailedDataViewProps) {
                       <span
                         className="display-num"
                         style={{
-                          fontSize: '15px',
+                          fontSize: '16px',
                           fontWeight: 700,
-                          color: lowBat ? 'var(--amber)' : 'var(--volt)',
+                          color: lowBat ? '#FDBA74' : '#4ADE80',
                         }}
                       >
                         {node.pct}%
@@ -449,14 +491,14 @@ export function DetailedDataView({ store }: DetailedDataViewProps) {
                 </div>
 
                 {node.pct !== null && (
-                  <div style={{ height: '5px', borderRadius: '999px', background: 'rgba(255,255,255,0.07)', overflow: 'hidden' }}>
+                  <div style={{ height: '5px', borderRadius: '999px', background: 'rgba(148, 163, 184, 0.14)', overflow: 'hidden' }}>
                     <div
                       style={{
                         width: `${fillPct}%`,
                         height: '100%',
                         borderRadius: '999px',
-                        background: lowBat ? 'var(--amber)' : 'var(--volt)',
-                        transition: 'width 200ms ease',
+                        background: lowBat ? 'var(--accent-orange)' : 'var(--accent-green)',
+                        transition: 'width 200ms ease-out',
                       }}
                     />
                   </div>
@@ -470,7 +512,10 @@ export function DetailedDataView({ store }: DetailedDataViewProps) {
       {/* Row 4 Right (span-7): 10-Set Offline Flash Cache & History */}
       <section className="bento-card span-7">
         <div className="card-kicker-row">
-          <span className="card-kicker">{t.nodeBatteriesHeading}</span>
+          <span className="card-kicker">
+            <LayersIcon size={14} />
+            <span>{t.nodeBatteriesHeading}</span>
+          </span>
           <span className="tabular" style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, whiteSpace: 'nowrap' }}>
             {bufferedFlashCount}/10 {t.bufferedSuffix}
           </span>
@@ -501,25 +546,28 @@ export function DetailedDataView({ store }: DetailedDataViewProps) {
                 onClick={() => setSelectedSetId(item.id)}
               >
                 <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                  <div style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--text-primary)' }}>
                     {formatShortDate(item.dateIso, item.displayDate, language)}
                     {timeLabel ? ` · ${timeLabel}` : ''} · {translateExercise(item.exerciseName, language)}
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '3px', flexWrap: 'wrap' }}>
-                    <span style={{ fontSize: '10px', fontWeight: 700, color: item.mode === 'B' ? '#d8b4fe' : '#22d3ee' }}>
+                    <span style={{ fontSize: '10.5px', fontWeight: 700, color: item.mode === 'B' ? '#DDD6FE' : '#7DD3FC' }}>
                       {language === 'zh-Hant' ? `模式 ${item.mode}` : `Mode ${item.mode}`}
                     </span>
-                    <span className="tabular" style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
+                    <span className="tabular" style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>
                       · {item.repsCompleted} {t.repsUnit}
                     </span>
                     <span
                       style={{
-                        fontSize: '9.5px',
-                        fontWeight: 800,
-                        padding: '1px 6px',
+                        fontSize: '10px',
+                        fontWeight: 700,
+                        padding: '1px 7px',
                         borderRadius: '999px',
-                        background: item.syncSource === 'FLASH_SYNC' ? 'var(--amber-soft)' : 'var(--volt-soft)',
-                        color: item.syncSource === 'FLASH_SYNC' ? 'var(--amber)' : 'var(--volt)',
+                        background:
+                          item.syncSource === 'FLASH_SYNC'
+                            ? 'var(--accent-orange-soft)'
+                            : 'var(--accent-green-soft)',
+                        color: item.syncSource === 'FLASH_SYNC' ? '#FDBA74' : '#86EFAC',
                       }}
                     >
                       {item.syncSource === 'FLASH_SYNC' ? t.syncFlashBadge : t.syncLiveBadge}
@@ -530,9 +578,9 @@ export function DetailedDataView({ store }: DetailedDataViewProps) {
                   <div
                     className="display-num"
                     style={{
-                      fontSize: '14px',
+                      fontSize: '16px',
                       fontWeight: 700,
-                      color: item.avgAsiPct > 15 ? 'var(--coral)' : 'var(--volt)',
+                      color: item.avgAsiPct > 15 ? '#FDA4AF' : '#4ADE80',
                     }}
                   >
                     {item.avgAsiPct.toFixed(1)}%
