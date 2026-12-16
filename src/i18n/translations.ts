@@ -176,6 +176,37 @@ export interface TranslationStrings {
   openDrawerLabel: string;
   closeDrawerAria: string;
 
+  // Visual-First Upgrade Keys
+  appSubtitle: string;
+  navLive: string;
+  navAnalytics: string;
+  navSync: string;
+  tapToSwitchPreset: string;
+  setupGuideTitle: string;
+  setupCollapse: string;
+  setupExpand: string;
+  setupStep1Title: string;
+  setupStep1Sub: string;
+  setupStep2Title: string;
+  setupStep2SubModeA: string;
+  setupStep2SubModeB: string;
+  setupStep3Title: string;
+  setupStep3Sub: string;
+  setupRetareBtn: string;
+  setStatusActive: string;
+  setStatusPaused: string;
+  setStatusReady: string;
+  avatarBalancedTitle: string;
+  avatarBalancedSub: string;
+  avatarLeftLagTitle: string;
+  avatarRightLagTitle: string;
+  tempoStableTitle: string;
+  tempoFastAlertTitle: string;
+  finishSetAndAnalyze: string;
+  connectBleBtn: string;
+  expandAdvParams: string;
+  collapseAdvParams: string;
+
   // 3-Tab Sub-Navigation, Hardware Pill Drawer, Accordions & PDF Modal
   tabLiveTraining: string;
   tabAnalysis: string;
@@ -468,6 +499,36 @@ export const TRANSLATIONS: Record<Language, TranslationStrings> = {
     openDrawerLabel: 'Hardware & Sim',
     closeDrawerAria: 'Close settings drawer',
 
+    appSubtitle: 'CCIT4080 CL02 Group 09',
+    navLive: 'Live HUD',
+    navAnalytics: 'Analytics',
+    navSync: 'Sync',
+    tapToSwitchPreset: 'Tap to switch exercise',
+    setupGuideTitle: 'Hardware Setup Guide',
+    setupCollapse: 'Collapse',
+    setupExpand: 'Expand',
+    setupStep1Title: '1. Wear Gloves',
+    setupStep1Sub: 'Zone A Pull · Zone B Push',
+    setupStep2Title: '2. Laser Pin',
+    setupStep2SubModeA: 'Insert into weight stack',
+    setupStep2SubModeB: 'Not needed in Mode B',
+    setupStep3Title: '3. 2s Tare',
+    setupStep3Sub: 'Hold bar steady 2s',
+    setupRetareBtn: 'Re-Tare (2s Tare)',
+    setStatusActive: 'In Progress',
+    setStatusPaused: 'Paused',
+    setStatusReady: 'Ready',
+    avatarBalancedTitle: 'Balanced Pull — Keep Rhythm',
+    avatarBalancedSub: 'Even bilateral output — no haptic cue needed',
+    avatarLeftLagTitle: 'Left Side Lagging — Left Wrist Pulsing, Squeeze Left!',
+    avatarRightLagTitle: 'Right Side Lagging — Right Wrist Pulsing, Squeeze Right!',
+    tempoStableTitle: 'Lowering Control: Stable',
+    tempoFastAlertTitle: 'Lowering Too Fast — Control the Stack!',
+    finishSetAndAnalyze: 'Finish Set & Analyze',
+    connectBleBtn: 'Connect GripPulse BLE',
+    expandAdvParams: 'Advanced Parameters',
+    collapseAdvParams: 'Hide Advanced Parameters',
+
     tabLiveTraining: 'Live Training',
     tabAnalysis: 'Analysis',
     tabDevicesSync: 'Devices & Sync',
@@ -562,8 +623,8 @@ export const TRANSLATIONS: Record<Language, TranslationStrings> = {
     connOffline: '未連線',
     openSettingsAria: '開啟設定與模擬器抽屜',
     switchLangAria: '切換介面語言為英文',
-    tabSimple: '簡易視覺',
-    tabDetailed: '詳細數據',
+    tabSimple: '簡單圖像版',
+    tabDetailed: '詳細數據版',
     failSafePrefix: '藍牙中斷',
     failSafeMiddle: '手腕觸覺運作中',
     failSafeFlashUnit: '快閃緩存',
@@ -726,6 +787,36 @@ export const TRANSLATIONS: Record<Language, TranslationStrings> = {
     streakUnit: '組',
     openDrawerLabel: '硬件與模擬',
     closeDrawerAria: '關閉設定抽屜',
+
+    appSubtitle: 'CCIT4080 CL02 Group 09',
+    navLive: '即時訓練',
+    navAnalytics: '數據分析',
+    navSync: '裝置與同步',
+    tapToSwitchPreset: '點擊切換動作',
+    setupGuideTitle: '硬體安裝與校準提醒',
+    setupCollapse: '點擊收起',
+    setupExpand: '點擊展開',
+    setupStep1Title: '1. 戴妥雙手套',
+    setupStep1Sub: 'A 區指根 · B 區掌跟',
+    setupStep2Title: '2. 插上雷射插銷',
+    setupStep2SubModeA: '插入配重插銷孔',
+    setupStep2SubModeB: '模式 B 無需插銷',
+    setupStep3Title: '3. 靜止 2s 校準',
+    setupStep3Sub: '雙手靜握 2 秒歸零',
+    setupRetareBtn: '重設校準 (2s Tare)',
+    setStatusActive: '進行中',
+    setStatusPaused: '已暫停',
+    setStatusReady: '準備中',
+    avatarBalancedTitle: '雙側拉力平衡 · 保持節奏',
+    avatarBalancedSub: '兩手發力均勻，無需震動提示',
+    avatarLeftLagTitle: '左側發力落後 — 左手腕已震動，請左手補力！',
+    avatarRightLagTitle: '右側發力落後 — 右手腕已震動，請右手補力！',
+    tempoStableTitle: '下放控制：穩定',
+    tempoFastAlertTitle: '下放過快 — 請減慢控制落餅！',
+    finishSetAndAnalyze: '完成本組並分析',
+    connectBleBtn: '連接 GripPulse 藍牙',
+    expandAdvParams: '展開進階參數',
+    collapseAdvParams: '收起進階參數',
 
     tabLiveTraining: '即時訓練',
     tabAnalysis: '數據分析',

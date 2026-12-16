@@ -1,21 +1,23 @@
 import { useState } from 'react';
 import { BIOMECHANICS } from './ble/gattCodec';
-import { DetailedDataView } from './components/DetailedDataView';
-import type { DetailedSubTab } from './components/DetailedDataView';
+import { AnalyticsTab } from './components/AnalyticsTab';
 import { ExercisePresetModal } from './components/ExercisePresetModal';
-import { HardwareStatusDrawer } from './components/HardwareStatusDrawer';
 import {
+  ActivityIcon,
   AlertTriangleIcon,
   BarChartIcon,
+  BatteryIcon,
   ChevronDownIcon,
   GaugeIcon,
-  SlidersIcon,
 } from './components/Icons';
+import { LiveTrainingTab } from './components/LiveTrainingTab';
 import { PrintableReport } from './components/PrintableReport';
 import { SettingsDrawer } from './components/SettingsDrawer';
-import { SimpleVisualView } from './components/SimpleVisualView';
+import { SyncDevicesTab } from './components/SyncDevicesTab';
 import { TRANSLATIONS } from './i18n/translations';
 import { useWorkoutStore } from './store/useWorkoutStore';
+
+type BottomNavTab = 'live' | 'analytics' | 'sync';
 
 export default function App() {
   const store = useWorkoutStore();
@@ -33,8 +35,7 @@ export default function App() {
     activeMode,
   } = store;
 
-  const [detailedTab, setDetailedTab] = useState<DetailedSubTab>('live');
-  const [hardwareDrawerOpen, setHardwareDrawerOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<BottomNavTab>('live');
   const [presetModalOpen, setPresetModalOpen] = useState(false);
 
   const t = TRANSLATIONS[language];
@@ -58,27 +59,7 @@ export default function App() {
     }
   }
 
-  const connClass =
-    connectionStatus === 'BLE_LIVE'
-      ? 'live'
-      : connectionStatus === 'SIMULATOR'
-      ? 'sim'
-      : connectionStatus === 'OFFLINE_FAILSAFE'
-      ? 'failsafe'
-      : 'offline';
-
-  const connLabel =
-    connectionStatus === 'BLE_LIVE'
-      ? t.connLive
-      : connectionStatus === 'SIMULATOR'
-      ? t.connSim
-      : connectionStatus === 'OFFLINE_FAILSAFE'
-      ? t.connFailSafe
-      : connectionStatus === 'CONNECTING'
-      ? t.connPairing
-      : t.connOffline;
-
-  // Compact Top Hardware Pill summary
+  // Top Hardware Pill summary
   const hostBat = latestFrame ? latestFrame.batHostPct : activeMode === 'B' ? 255 : 92;
   const leftBat = latestFrame ? latestFrame.batLeftPct : 84;
   const rightBat = latestFrame ? latestFrame.batRightPct : 77;
@@ -96,21 +77,30 @@ export default function App() {
       ? 'online'
       : 'standby';
 
-  const hwPillFullLabel = `${nodeCount} ${isStreaming ? t.nodesOnlineShort : t.nodesStandbyShort} · ${avgBatPct}%`;
-  const hwPillShortLabel =
-    language === 'zh-Hant' ? hwPillFullLabel : `${nodeCount} Nodes · ${avgBatPct}%`;
+  const hwPillLabel =
+    connectionStatus === 'SIMULATOR'
+      ? language === 'zh-Hant'
+        ? `${nodeCount} 節點 · SIM ${avgBatPct}%`
+        : `SIMULATOR · ${avgBatPct}%`
+      : connectionStatus === 'BLE_LIVE'
+      ? language === 'zh-Hant'
+        ? `${nodeCount} 節點在線 · ${avgBatPct}%`
+        : `${nodeCount} Nodes · ${avgBatPct}%`
+      : connectionStatus === 'OFFLINE_FAILSAFE'
+      ? t.connFailSafe
+      : 'OFFLINE';
 
   return (
     <>
       <div className="screen-only">
         <div className="stage-canvas" data-ambient={ambientState}>
           <div className="stage-shell">
-            {/* Floating OLED Command Header */}
+            {/* Minimal Top Status Bar */}
             <header className="stage-header">
               <div className="brand-lockup">
                 <svg
-                  width="28"
-                  height="28"
+                  width="30"
+                  height="30"
                   viewBox="0 0 32 32"
                   fill="none"
                   aria-hidden="true"
@@ -127,9 +117,9 @@ export default function App() {
                     cx="16"
                     cy="16"
                     r="10"
-                    stroke="#22C55E"
+                    stroke="#10B981"
                     strokeWidth="2.2"
-                    strokeOpacity="0.38"
+                    strokeOpacity="0.45"
                   />
                   <path
                     d="M7.5 16.5h4l2.2-6 3.6 11 2.6-7 2 2h2.6"
@@ -141,60 +131,21 @@ export default function App() {
                 </svg>
                 <div className="brand-stack">
                   <span className="brand-title">{t.appName}</span>
-                  <span className={`conn-inline ${connClass}`}>
-                    <span className="conn-dot" />
-                    <span>{connLabel}</span>
-                  </span>
-                </div>
-              </div>
-
-              <div className="header-switcher-slot">
-                <div
-                  className="view-switcher"
-                  role="tablist"
-                  aria-label="Dashboard View Mode"
-                  data-view-switcher="true"
-                >
-                  <div
-                    className={`view-switcher-thumb ${viewMode === 'detailed' ? 'detailed' : ''}`}
-                  />
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={viewMode === 'simple'}
-                    className={`view-pill-btn ${viewMode === 'simple' ? 'active' : ''}`}
-                    onClick={() => setViewMode('simple')}
-                  >
-                    <GaugeIcon size={15} />
-                    <span>{t.tabSimple}</span>
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={viewMode === 'detailed'}
-                    className={`view-pill-btn ${viewMode === 'detailed' ? 'active' : ''}`}
-                    onClick={() => setViewMode('detailed')}
-                  >
-                    <BarChartIcon size={15} />
-                    <span>{t.tabDetailed}</span>
-                  </button>
+                  <span className="brand-course-sub">{t.appSubtitle}</span>
                 </div>
               </div>
 
               <div className="header-actions">
                 <button
                   type="button"
-                  className={`hw-pill-btn ${hardwareDrawerOpen ? 'active' : ''}`}
-                  aria-label={`${t.openHardwareAria} (${hwPillFullLabel})`}
-                  aria-expanded={hardwareDrawerOpen}
-                  title={hwPillFullLabel}
-                  onClick={() => {
-                    setDrawerOpen(false);
-                    setHardwareDrawerOpen((prev) => !prev);
-                  }}
+                  className={`hw-pill-btn ${drawerOpen ? 'active' : ''}`}
+                  aria-label={`${t.openSettingsAria} (${hwPillLabel})`}
+                  aria-expanded={drawerOpen}
+                  title={t.drawerTitle}
+                  onClick={() => setDrawerOpen(!drawerOpen)}
                 >
                   <span className={`hw-pill-dot ${hwDotClass}`} aria-hidden="true" />
-                  <span className="tabular">{hwPillShortLabel}</span>
+                  <span className="tabular">{hwPillLabel}</span>
                   <ChevronDownIcon size={13} />
                 </button>
 
@@ -207,23 +158,42 @@ export default function App() {
                 >
                   {language === 'en' ? '繁' : 'EN'}
                 </button>
-
-                <button
-                  type="button"
-                  className={`icon-gear-btn ${drawerOpen ? 'active' : ''}`}
-                  aria-label={t.openSettingsAria}
-                  aria-expanded={drawerOpen}
-                  title={t.drawerTitle}
-                  onClick={() => {
-                    setHardwareDrawerOpen(false);
-                    setDrawerOpen(!drawerOpen);
-                  }}
-                >
-                  <SlidersIcon size={18} />
-                  {isStreaming && <span className="gear-active-dot" aria-hidden="true" />}
-                </button>
               </div>
             </header>
+
+            {/* Prominent One-Tap Dual-View Switcher Pill Directly Below Header */}
+            <div className="dual-switcher-bar">
+              <div
+                className="view-switcher"
+                role="tablist"
+                aria-label="Dashboard View Mode"
+                data-view-switcher="true"
+              >
+                <div
+                  className={`view-switcher-thumb ${viewMode === 'detailed' ? 'detailed' : ''}`}
+                />
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={viewMode === 'simple'}
+                  className={`view-pill-btn ${viewMode === 'simple' ? 'active' : ''}`}
+                  onClick={() => setViewMode('simple')}
+                >
+                  <GaugeIcon size={15} />
+                  <span>{t.tabSimple}</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={viewMode === 'detailed'}
+                  className={`view-pill-btn ${viewMode === 'detailed' ? 'active' : ''}`}
+                  onClick={() => setViewMode('detailed')}
+                >
+                  <BarChartIcon size={15} />
+                  <span>{t.tabDetailed}</span>
+                </button>
+              </div>
+            </div>
 
             {/* Non-Blocking Offline Fail-Safe Strip */}
             {connectionStatus === 'OFFLINE_FAILSAFE' && (
@@ -236,23 +206,66 @@ export default function App() {
               </div>
             )}
 
-            {/* Active Responsive OLED Stage */}
+            {/* Active 3-Tab Content Stage */}
             <main>
-              {viewMode === 'simple' ? (
-                <SimpleVisualView
+              {activeTab === 'live' && (
+                <LiveTrainingTab
                   store={store}
                   onOpenPresetModal={() => setPresetModalOpen(true)}
+                  onFinishToAnalytics={() => setActiveTab('analytics')}
                 />
-              ) : (
-                <DetailedDataView
+              )}
+              {activeTab === 'analytics' && <AnalyticsTab store={store} />}
+              {activeTab === 'sync' && (
+                <SyncDevicesTab
                   store={store}
-                  activeTab={detailedTab}
-                  onTabChange={setDetailedTab}
-                  onOpenPresetModal={() => setPresetModalOpen(true)}
+                  onSelectSetForAnalytics={() => setActiveTab('analytics')}
                 />
               )}
             </main>
           </div>
+        </div>
+
+        {/* Fixed 3-Tab Bottom Navigation Bar */}
+        <div className="bottom-nav-wrap">
+          <nav
+            className="bottom-nav"
+            role="tablist"
+            aria-label="Primary navigation"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'live'}
+              className={`bottom-nav-btn ${activeTab === 'live' ? 'active' : ''}`}
+              onClick={() => setActiveTab('live')}
+            >
+              <ActivityIcon size={19} />
+              <span>{t.navLive}</span>
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'analytics'}
+              className={`bottom-nav-btn ${activeTab === 'analytics' ? 'active' : ''}`}
+              onClick={() => setActiveTab('analytics')}
+            >
+              <BarChartIcon size={19} />
+              <span>{t.navAnalytics}</span>
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'sync'}
+              className={`bottom-nav-btn ${activeTab === 'sync' ? 'active' : ''}`}
+              onClick={() => setActiveTab('sync')}
+            >
+              <BatteryIcon size={19} />
+              <span>{t.navSync}</span>
+            </button>
+          </nav>
         </div>
 
         {/* Interactive Exercise Preset Selector Modal */}
@@ -262,23 +275,7 @@ export default function App() {
           onClose={() => setPresetModalOpen(false)}
         />
 
-        {/* Top Header Quick 3-Node Battery Drawer */}
-        <HardwareStatusDrawer
-          store={store}
-          open={hardwareDrawerOpen}
-          onClose={() => setHardwareDrawerOpen(false)}
-          onOpenDevicesTab={() => {
-            setHardwareDrawerOpen(false);
-            setViewMode('detailed');
-            setDetailedTab('devices');
-          }}
-          onOpenSettings={() => {
-            setHardwareDrawerOpen(false);
-            setDrawerOpen(true);
-          }}
-        />
-
-        {/* Slide-Over Settings, 20 Hz Simulator & Raw GATT Drawer */}
+        {/* Slide-Over Hardware Batteries, 20 Hz Simulator & Raw GATT Drawer */}
         <SettingsDrawer store={store} />
       </div>
 

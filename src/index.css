@@ -214,14 +214,14 @@ body,
   flex-direction: column;
   position: relative;
   z-index: 1;
-  padding: 12px 14px calc(28px + env(safe-area-inset-bottom));
+  padding: 12px 14px calc(98px + env(safe-area-inset-bottom));
   gap: 14px;
 }
 
 @media (min-width: 768px) {
   .stage-shell {
     max-width: 720px;
-    padding: 18px 20px 36px;
+    padding: 18px 20px calc(108px + env(safe-area-inset-bottom));
     gap: 16px;
   }
 }
@@ -229,7 +229,7 @@ body,
 @media (min-width: 1024px) {
   .stage-shell {
     max-width: 1060px;
-    padding: 22px 24px 44px;
+    padding: 22px 24px 108px;
     gap: 18px;
   }
 }
@@ -1671,6 +1671,177 @@ body,
   background: var(--accent-violet-soft);
   color: #ddd6fe;
   border-color: var(--accent-violet-border);
+}
+
+/* ============================================================================
+   Visual-First PWA Upgrades (Header Subtitle, SVG Cards, Bottom Navigation)
+   ============================================================================ */
+.brand-course-sub {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-muted);
+  letter-spacing: 0.02em;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.dual-switcher-bar {
+  width: 100%;
+}
+
+@media (min-width: 1024px) {
+  .dual-switcher-bar {
+    max-width: 420px;
+    margin: 0 auto;
+  }
+}
+
+.tab-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.live-top-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+@media (min-width: 1024px) {
+  .tab-stack {
+    gap: 18px;
+  }
+
+  .live-top-grid {
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    align-items: start;
+    gap: 18px;
+  }
+}
+
+.preset-hero-card {
+  width: 100%;
+  text-align: left;
+  padding: 16px;
+  border-radius: 20px;
+  background: linear-gradient(168deg, rgba(15, 23, 42, 0.98) 0%, rgba(8, 13, 26, 0.99) 100%);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(248, 250, 252, 0.06) inset;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  transition: border-color 180ms ease-out, background-color 180ms ease-out;
+}
+
+.preset-hero-card:hover {
+  border-color: var(--accent-green-border);
+  background: linear-gradient(168deg, rgba(20, 31, 54, 0.98) 0%, rgba(10, 17, 34, 0.99) 100%);
+}
+
+.setup-steps-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.setup-step-tile {
+  padding: 10px 6px;
+  border-radius: 14px;
+  background: var(--surface-inset);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+}
+
+.setup-step-title {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.25;
+}
+
+.setup-step-sub {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  line-height: 1.25;
+}
+
+.tempo-visual-grid {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.live-cta-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+/* Fixed 3-Tab Bottom Navigation Bar */
+.bottom-nav-wrap {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 35;
+  padding: 0 12px calc(10px + env(safe-area-inset-bottom));
+  pointer-events: none;
+  display: flex;
+  justify-content: center;
+}
+
+.bottom-nav {
+  pointer-events: auto;
+  width: 100%;
+  max-width: 460px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 6px;
+  border-radius: 20px;
+  background: rgba(15, 23, 42, 0.94);
+  backdrop-filter: blur(20px);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 -4px 28px rgba(0, 0, 0, 0.65), 0 1px 0 rgba(248, 250, 252, 0.08) inset;
+}
+
+.bottom-nav-btn {
+  min-height: 52px;
+  padding: 6px 8px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  position: relative;
+  transition: background-color 180ms ease-out, border-color 180ms ease-out, color 180ms ease-out;
+}
+
+.bottom-nav-btn:hover {
+  color: var(--text-primary);
+}
+
+.bottom-nav-btn.active {
+  background: var(--surface-elevated);
+  border-color: var(--accent-green-border);
+  color: var(--text-primary);
+}
+
+.bottom-nav-btn.active svg {
+  color: #10b981;
 }
 
 /* ============================================================================

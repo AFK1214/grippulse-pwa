@@ -6,6 +6,7 @@ import type { WorkoutStore } from '../store/useWorkoutStore';
 import type { Language, PulleyRatio, SimulatorPreset } from '../types/telemetry';
 import {
   ActivityIcon,
+  BatteryIcon,
   BluetoothIcon,
   CheckCircleIcon,
   CopyIcon,
@@ -76,6 +77,33 @@ export function SettingsDrawer({ store }: SettingsDrawerProps) {
   const isBleConnected = connectionStatus === 'BLE_LIVE';
   const isConnecting = connectionStatus === 'CONNECTING';
   const isModeB = activeMode === 'B';
+  const isStreaming = isBleConnected || isSimRunning;
+
+  const hostBat = latestFrame ? latestFrame.batHostPct : isModeB ? 255 : 92;
+  const leftBat = latestFrame ? latestFrame.batLeftPct : 84;
+  const rightBat = latestFrame ? latestFrame.batRightPct : 77;
+  const drawerNodes = [
+    {
+      name: t.node1Pin,
+      pct: hostBat === 255 ? null : hostBat,
+      role:
+        hostBat === 255
+          ? t.statusAbsentModeB
+          : isStreaming
+          ? t.statusMaster
+          : t.statusStandby,
+    },
+    {
+      name: t.node2LeftGlove,
+      pct: leftBat,
+      role: isModeB ? t.statusAutoHost : t.statusSlave,
+    },
+    {
+      name: t.node3RightGlove,
+      pct: rightBat,
+      role: t.statusSlave,
+    },
+  ];
 
   const currentHref = typeof window !== 'undefined' ? window.location.href : '';
   const bluefyUrl = currentHref
@@ -158,7 +186,78 @@ export function SettingsDrawer({ store }: SettingsDrawerProps) {
         </div>
 
         <div className="drawer-body">
-          {/* 0. Language Selector */}
+          {/* 0a. 3-Node Live Battery Bars */}
+          <div className="bento-card" style={{ padding: '16px', gap: '10px' }}>
+            <div className="card-kicker-row">
+              <span className="card-kicker">
+                <BatteryIcon size={14} />
+                <span>{t.gearStatus}</span>
+              </span>
+              <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>3 × 500 mAh LiPo</span>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              {drawerNodes.map((node) => {
+                const lowBat = node.pct !== null && node.pct <= BIOMECHANICS.LOW_BAT_THRESHOLD_PCT;
+                const fillPct = node.pct !== null ? Math.max(4, Math.min(100, node.pct)) : 0;
+                return (
+                  <div
+                    key={node.name}
+                    style={{
+                      padding: '10px 12px',
+                      borderRadius: '12px',
+                      background: 'var(--surface-inset)',
+                      border: '1px solid var(--border-subtle)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '6px',
+                      opacity: node.pct === null ? 0.55 : 1,
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                      <div>
+                        <div style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                          {node.name}
+                        </div>
+                        <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{node.role}</div>
+                      </div>
+                      {node.pct === null ? (
+                        <span style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--text-muted)' }}>
+                          {t.absentShort}
+                        </span>
+                      ) : (
+                        <span
+                          className="display-num"
+                          style={{
+                            fontSize: '18px',
+                            fontWeight: 800,
+                            color: lowBat ? '#FDBA74' : '#4ADE80',
+                          }}
+                        >
+                          {node.pct}%
+                        </span>
+                      )}
+                    </div>
+                    {node.pct !== null && (
+                      <div style={{ height: '6px', borderRadius: '999px', background: 'rgba(148, 163, 184, 0.14)', overflow: 'hidden' }}>
+                        <div
+                          style={{
+                            width: `${fillPct}%`,
+                            height: '100%',
+                            borderRadius: '999px',
+                            background: lowBat ? 'var(--accent-orange)' : 'var(--accent-green)',
+                            transition: 'width 200ms ease-out',
+                          }}
+                        />
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* 0b. Language Selector */}
           <div className="bento-card" style={{ padding: '14px 16px', gap: '10px' }}>
             <span className="card-kicker">{t.languageLabel}</span>
             <div className="seg-group">
