@@ -1,0 +1,462 @@
+import { useEffect, useRef, useState } from 'react';
+import { BIOMECHANICS } from '../ble/gattCodec';
+import { translateExercise, TRANSLATIONS } from '../i18n/translations';
+import type { WorkoutStore } from '../store/useWorkoutStore';
+import type { Language, PulleyRatio, SimulatorPreset } from '../types/telemetry';
+
+interface SettingsDrawerProps {
+  store: WorkoutStore;
+}
+
+export function SettingsDrawer({ store }: SettingsDrawerProps) {
+  const {
+    language,
+    setLanguage,
+    bleSupport,
+    drawerOpen,
+    setDrawerOpen,
+    connectionStatus,
+    statusMessage,
+    latestFrame,
+    activeMode,
+    packetStats,
+    lastCrcErrorHex,
+    commandLogs,
+    pulleyK,
+    bleAutoPause,
+    tLeadSec,
+    repTarget,
+    exerciseName,
+    tareLocked,
+    tareCountdownSec,
+    simPreset,
+    lowBatterySim,
+    actions,
+  } = store;
+
+  const t = TRANSLATIONS[language];
+  const [copyToast, setCopyToast] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
+  if (!drawerOpen) return null;
+
+  const isSimRunning = connectionStatus === 'SIMULATOR';
+  const isBleConnected = connectionStatus === 'BLE_LIVE';
+  const isConnecting = connectionStatus === 'CONNECTING';
+  const isModeB = activeMode === 'B';
+
+  const currentHref = typeof window !== 'undefined' ? window.location.href : '';
+  const bluefyUrl = currentHref
+    ? `bluefy://open?url=${encodeURIComponent(currentHref)}`
+    : 'bluefy://';
+
+  const handleCopyUrl = async () => {
+    if (!currentHref) return;
+    let copied = false;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(currentHref);
+        copied = true;
+      }
+    } catch {
+      copied = false;
+    }
+    if (!copied) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = currentHref;
+        ta.setAttribute('readonly', 'true');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        copied = document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch {
+        copied = false;
+      }
+    }
+    if (copied) {
+      setCopyToast(true);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => setCopyToast(false), 2500);
+    }
+  };
+
+  const presetOptions: Array<{ value: SimulatorPreset; label: string }> = [
+    { value: 'BALANCED', label: t.presetBalanced },
+    { value: 'ASYM_RIGHT', label: t.presetAsymRight },
+    { value: 'ECCENTRIC_DROP', label: t.presetEccDrop },
+    { value: 'MODE_B', label: t.presetModeB },
+  ];
+
+  const exerciseOptions = isModeB
+    ? ['Smith Bench Press', 'Smith Shoulder Press', 'Smith Squat']
+    : ['Lat Pulldown', 'Seated Cable Row', 'Cable Tricep Pushdown'];
+
+  const adaptiveHeightMm = Math.max(
+    BIOMECHANICS.BRAKE_MIN_HEIGHT_MM,
+    Math.round(0.5 * tLeadSec * 1000)
+  );
+
+  return (
+    <>
+      <div className="drawer-scrim" onClick={() => setDrawerOpen(false)} />
+
+      <aside className="settings-drawer" aria-label={t.drawerTitle}>
+        <div className="drawer-header">
+          <div>
+            <div style={{ fontSize: '10px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--cyan)' }}>
+              {t.drawerKicker}
+            </div>
+            <div style={{ fontSize: '16px', fontWeight: 800, color: 'var(--text-primary)', marginTop: '2px' }}>
+              {t.drawerTitle}
+            </div>
+          </div>
+          <button
+            type="button"
+            className="btn btn-surface btn-sm"
+            onClick={() => setDrawerOpen(false)}
+          >
+            {t.done}
+          </button>
+        </div>
+
+        <div className="drawer-body">
+          {/* 0. Language Selector */}
+          <div className="bento-card" style={{ padding: '14px 16px', gap: '10px' }}>
+            <span className="card-kicker">{t.languageLabel}</span>
+            <div className="seg-group">
+              {([
+                { id: 'en' as Language, label: 'English' },
+                { id: 'zh-Hant' as Language, label: '繁體中文' },
+              ]).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  className={`seg-btn ${language === opt.id ? 'active' : ''}`}
+                  onClick={() => setLanguage(opt.id)}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* 1. BLE Connection & iOS Bluefy Fallback */}
+          <div className="bento-card" style={{ padding: '16px', gap: '10px' }}>
+            <div className="card-kicker-row">
+              <span className="card-kicker">{t.webBleTitle}</span>
+              <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                {language === 'zh-Hant' ? `模式 ${activeMode}` : `Mode ${activeMode}`}
+              </span>
+            </div>
+
+            <div style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>{statusMessage}</div>
+
+            {!bleSupport.isSupported && (
+              <div className="compat-card" style={{ padding: '12px' }}>
+                <div style={{ fontWeight: 700 }}>
+                  {bleSupport.isIos ? t.iosBluefyDrawerTip : t.browserNoBleDrawerTip}
+                </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                  {bleSupport.isIos && (
+                    <a href={bluefyUrl} className="btn btn-start btn-sm" style={{ textDecoration: 'none' }}>
+                      {t.openInBluefy}
+                    </a>
+                  )}
+                  <button type="button" className="btn btn-surface btn-sm" onClick={() => void handleCopyUrl()}>
+                    {copyToast ? t.linkCopiedShort : t.copyHttpsLink}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+              <button
+                type="button"
+                className="btn btn-start btn-sm"
+                disabled={!bleSupport.isSupported || isConnecting}
+                onClick={() =>
+                  isBleConnected ? actions.disconnect() : void actions.connectBle()
+                }
+              >
+                {isConnecting
+                  ? t.scanningShort
+                  : isBleConnected
+                  ? t.disconnectBle
+                  : t.connectEsp32}
+              </button>
+
+              <button
+                type="button"
+                className={`btn btn-sm ${isSimRunning ? 'btn-finish' : 'btn-connect'}`}
+                onClick={() =>
+                  isSimRunning ? actions.stopSimulator() : actions.startSimulator()
+                }
+              >
+                {isSimRunning ? t.stopSim : t.startSim}
+              </button>
+            </div>
+          </div>
+
+          {/* 2. Pre-Hardware 20 Hz Simulator */}
+          <div className="bento-card" style={{ padding: '16px', gap: '10px' }}>
+            <div className="card-kicker-row">
+              <span className="card-kicker">{t.simScenariosTitle}</span>
+              <span className="tabular" style={{ fontSize: '11px', color: 'var(--cyan)', fontWeight: 700 }}>
+                {isSimRunning ? `${packetStats.hzEstimate.toFixed(1)} Hz` : t.idle}
+              </span>
+            </div>
+
+            <select
+              className="select-dark"
+              value={simPreset}
+              onChange={(e) => actions.setSimPreset(e.target.value as SimulatorPreset)}
+            >
+              {presetOptions.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+
+            <button
+              type="button"
+              className="btn btn-amber btn-sm"
+              onClick={actions.triggerSimBleDropAndSync}
+            >
+              {t.simBleDropBtn}
+            </button>
+
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+              <button
+                type="button"
+                className={`btn btn-sm ${lowBatterySim ? 'btn-amber' : 'btn-surface'}`}
+                onClick={() => actions.setLowBatterySim(!lowBatterySim)}
+              >
+                {lowBatterySim ? t.lowBatOn : t.simLowBat}
+              </button>
+              {simPreset === 'ASYM_RIGHT' && (
+                <button
+                  type="button"
+                  className="btn btn-surface btn-sm"
+                  onClick={actions.skipToFatiguePhase}
+                >
+                  {t.skipFatigue}
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn btn-surface btn-sm"
+                onClick={actions.injectCorruptPacket}
+              >
+                {t.injectBadCrc}
+              </button>
+              <button
+                type="button"
+                className="btn btn-surface btn-sm"
+                onClick={actions.resetDemoHistory}
+              >
+                {t.resetHistory}
+              </button>
+            </div>
+
+            <div className="metric-grid-3 tabular" style={{ gap: '6px' }}>
+              <div className="stat-tile" style={{ padding: '8px' }}>
+                <span className="stat-lbl">{t.rxLabel}</span>
+                <span style={{ fontSize: '14px', fontWeight: 800 }}>{packetStats.rxCount}</span>
+              </div>
+              <div className="stat-tile" style={{ padding: '8px' }}>
+                <span className="stat-lbl">{t.dropLabel}</span>
+                <span style={{ fontSize: '14px', fontWeight: 800, color: packetStats.droppedCount > 0 ? '#fbbf24' : '#34d399' }}>
+                  {packetStats.droppedCount}
+                </span>
+              </div>
+              <div className="stat-tile" style={{ padding: '8px' }}>
+                <span className="stat-lbl">{t.crcErrLabel}</span>
+                <span style={{ fontSize: '14px', fontWeight: 800, color: packetStats.crcErrorCount > 0 ? '#fb7185' : '#34d399' }}>
+                  {packetStats.crcErrorCount}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* 3. Hardware Calibration & Pre-Set Controls */}
+          <div className="bento-card" style={{ padding: '16px', gap: '12px' }}>
+            <div className="card-kicker-row">
+              <span className="card-kicker">{t.calibrationTitle}</span>
+              <span style={{ fontSize: '11px', color: tareLocked ? '#34d399' : '#fbbf24', fontWeight: 700 }}>
+                {tareCountdownSec !== null
+                  ? `${t.taringProgress} ${tareCountdownSec.toFixed(1)}s`
+                  : tareLocked
+                  ? t.tareLocked
+                  : t.tareOpen}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              className="btn btn-surface btn-sm"
+              disabled={tareCountdownSec !== null}
+              onClick={actions.triggerGripTare}
+            >
+              {tareCountdownSec !== null
+                ? `${t.holdGripTaring} (${tareCountdownSec.toFixed(1)}s)...`
+                : t.retareBtn}
+            </button>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)' }}>
+                {t.exerciseLabel}
+              </span>
+              <select
+                className="select-dark"
+                value={exerciseOptions.includes(exerciseName) ? exerciseName : exerciseOptions[0]}
+                onChange={(e) => actions.updateExerciseName(e.target.value)}
+              >
+                {exerciseOptions.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {translateExercise(opt, language)}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', fontWeight: 700 }}>
+                <span style={{ color: 'var(--text-secondary)' }}>{t.pulleyRatioLabel}</span>
+                <span style={{ color: 'var(--text-muted)' }}>{isModeB ? t.modeAOnly : `k=${pulleyK}`}</span>
+              </div>
+              <div className="seg-group">
+                {([1, 2] as PulleyRatio[]).map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    className={`seg-btn ${pulleyK === k ? 'active' : ''}`}
+                    disabled={isModeB}
+                    onClick={() => actions.setPulleyRatio(k)}
+                  >
+                    {k === 1 ? '1:1 (k=1)' : '2:1 (k=2)'}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', fontWeight: 700 }}>
+                <span style={{ color: 'var(--text-secondary)' }}>{t.midRepPolicyLabel}</span>
+                <span style={{ color: '#34d399' }}>{bleAutoPause ? '<10 ms' : '<15 ms'}</span>
+              </div>
+              <div className="seg-group">
+                <button
+                  type="button"
+                  className={`seg-btn ${bleAutoPause ? 'active' : ''}`}
+                  onClick={() => actions.setBleAutoPause(true)}
+                >
+                  {t.autoPauseShort}
+                </button>
+                <button
+                  type="button"
+                  className={`seg-btn ${!bleAutoPause ? 'active' : ''}`}
+                  onClick={() => actions.setBleAutoPause(false)}
+                >
+                  {t.live20HzShort}
+                </button>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', opacity: isModeB ? 0.5 : 1 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', fontWeight: 700 }}>
+                <span style={{ color: 'var(--text-secondary)' }}>{t.tLeadLabel}</span>
+                <span className="tabular" style={{ color: 'var(--cyan)' }}>
+                  {tLeadSec.toFixed(2)} s ({adaptiveHeightMm} mm)
+                </span>
+              </div>
+              <input
+                type="range"
+                className="range-input"
+                min={0.3}
+                max={0.5}
+                step={0.01}
+                disabled={isModeB}
+                value={tLeadSec}
+                onChange={(e) => actions.setTLeadSec(Number(e.target.value))}
+              />
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)' }}>
+                {t.targetRepsLabel}
+              </span>
+              <div className="seg-group">
+                {[8, 10, 12, 0].map((target) => (
+                  <button
+                    key={target}
+                    type="button"
+                    className={`seg-btn tabular ${repTarget === target ? 'active' : ''}`}
+                    onClick={() => actions.setRepTarget(target)}
+                  >
+                    {target === 0 ? t.openSetLabel : target}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* 4. Raw 16-Byte Notify & 6-Byte Write Hex Inspector */}
+          <div className="bento-card" style={{ padding: '16px', gap: '10px' }}>
+            <div className="card-kicker-row">
+              <span className="card-kicker">{t.rawGattTitle}</span>
+              {latestFrame && (
+                <span className="mono" style={{ fontSize: '10px', color: '#34d399', fontWeight: 700 }}>
+                  {t.crcPassShort} · #{latestFrame.seq}
+                </span>
+              )}
+            </div>
+
+            <div style={{ fontSize: '10.5px', color: 'var(--text-muted)', fontWeight: 700 }}>
+              {t.notifyTitle}
+            </div>
+            <div className="hex-box" style={{ color: 'var(--cyan)' }}>
+              {latestFrame ? latestFrame.rawHex : t.waitingNotify}
+            </div>
+
+            {lastCrcErrorHex && (
+              <div className="mono" style={{ fontSize: '10px', color: '#fb7185' }}>
+                {t.discardedCrc} {lastCrcErrorHex}
+              </div>
+            )}
+
+            <div style={{ fontSize: '10.5px', color: 'var(--text-muted)', fontWeight: 700, marginTop: '4px' }}>
+              {t.writeTitle}
+            </div>
+            {commandLogs.length === 0 ? (
+              <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                {t.noWritesYet}
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '190px', overflowY: 'auto' }}>
+                {commandLogs.map((cmd) => (
+                  <div key={cmd.id} className="hex-box" style={{ padding: '7px 9px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10px', color: '#6ee7b7' }}>
+                      <span>{cmd.label}</span>
+                      <span style={{ color: 'var(--text-muted)' }}>{cmd.timestamp}</span>
+                    </div>
+                    <div style={{ color: '#fbbf24', marginTop: '2px' }}>{cmd.rawHex}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </aside>
+    </>
+  );
+}

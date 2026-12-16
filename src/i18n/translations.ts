@@ -1,0 +1,683 @@
+import type { Language } from '../types/telemetry';
+
+export interface TranslationStrings {
+  appName: string;
+  connLive: string;
+  connSim: string;
+  connFailSafe: string;
+  connPairing: string;
+  connOffline: string;
+  openSettingsAria: string;
+  switchLangAria: string;
+  tabSimple: string;
+  tabDetailed: string;
+  failSafePrefix: string;
+  failSafeMiddle: string;
+  failSafeFlashUnit: string;
+
+  // Mode Badges
+  modeACable: string;
+  modeBSmith: string;
+  modeAPinlessNo: string;
+  modeBPinless: string;
+  glovesOnly: string;
+  phaseIdle: string;
+  phaseConcentric: string;
+  phaseEccentric: string;
+  gearStatus: string;
+  gearAllReady: string;
+  gearModeBReady: string;
+  gearStandby: string;
+  pinShort: string;
+  leftGloveShort: string;
+  rightGloveShort: string;
+  stackColumnLabel: string;
+  totalForceLabel: string;
+
+  // Simple Visual View
+  iosHandoffTitle: string;
+  browserHandoffTitle: string;
+  iosHandoffDesc: string;
+  browserHandoffDesc: string;
+  openInBluefy: string;
+  copyHttpsLink: string;
+  linkCopiedShort: string;
+  linkCopiedToast: string;
+  ofRepsPrefix: string;
+  repsUnit: string;
+  openSetLabel: string;
+  pauseSet: string;
+  resumeSet: string;
+  bilateralBalance: string;
+  wristCueActive: string;
+  inZone: string;
+  standby: string;
+  readyHeadline: string;
+  readySubStreaming: string;
+  readySubIdle: string;
+  balancedHeadline: string;
+  balancedSub: string;
+  leftBehindHeadline: string;
+  leftBehindSub: string;
+  rightBehindHeadline: string;
+  rightBehindSub: string;
+  gloveLeftShort: string;
+  gloveRightShort: string;
+  loweringTempo: string;
+  brakeAlert: string;
+  smooth: string;
+  tempoLift: string;
+  tempoControlled: string;
+  tempoTooFast: string;
+  controlledTempoOk: string;
+  loweringTooFastMsg: string;
+  setComplete: string;
+  latestSetRecap: string;
+  setPrefix: string;
+  takeawayGreat: string;
+  takeawaySlowDrop: string;
+  takeawayFocusLeft: string;
+  takeawayFocusRight: string;
+  weeklyConsistency: string;
+  setsLoggedSuffix: string;
+  weekDays: readonly [string, string, string, string, string, string, string];
+  connectGripPulse: string;
+  scanningGripPulse: string;
+  openInBluefyConnect: string;
+  tryDemoWorkout: string;
+  startSet: string;
+  finishSet: string;
+
+  // Detailed Data View
+  printTitle: string;
+  printSub: string;
+  bilateralForceHeading: string;
+  crcOk: string;
+  leftForce: string;
+  rightForce: string;
+  signedAsi: string;
+  hapticTriggeredBanner: string;
+  hapticLeftBadge: string;
+  hapticRightBadge: string;
+  limit15Label: string;
+  zoneAPull: string;
+  zoneBPush: string;
+  modeAKinematicsHeading: string;
+  heightLabel: string;
+  vHandleLabel: string;
+  pRelLabel: string;
+  brakeActiveBanner: string;
+  modeBTelemetryHeading: string;
+  modeBNotice: string;
+  perRepForceHeading: string;
+  exportPdf: string;
+  scoreLabel: string;
+  tutLabel: string;
+  avgAsiLabel: string;
+  brakeCuesLabel: string;
+  repShort: string;
+  peakPrelLabel: string;
+  asiTrendHeading: string;
+  limit15Text: string;
+  nodeBatteriesHeading: string;
+  bufferedSuffix: string;
+  node1Pin: string;
+  node2LeftGlove: string;
+  node3RightGlove: string;
+  statusAbsentModeB: string;
+  statusMaster: string;
+  statusStandby: string;
+  statusAutoHost: string;
+  statusSlave: string;
+  absentShort: string;
+  syncFlashBadge: string;
+  syncLiveBadge: string;
+  asiShort: string;
+  printPerRepTitle: string;
+  colRep: string;
+  colLeftN: string;
+  colRightN: string;
+  colAvgAsi: string;
+  colEccSec: string;
+  colBrake: string;
+  yes: string;
+
+  // Publication PDF Report
+  pdfReportSubtitle: string;
+  pdfFilenameLabel: string;
+  pdfGeneratedAt: string;
+  pdfRatingExcellent: string;
+  pdfRatingGood: string;
+  pdfRatingFocus: string;
+  pdfPeakLR: string;
+  pdfStatusCol: string;
+  pdfStatusOk: string;
+  pdfStatusAsym: string;
+  pdfStatusBrake: string;
+  pdfRecentSetsTitle: string;
+  pdfHardwareSnapshot: string;
+  pdfDisclaimer: string;
+  exportPdfShort: string;
+
+  // Charts
+  chartNoReps: string;
+  chartLeftLegend: string;
+  chartRightLegend: string;
+  chartAsiOverLegend: string;
+  chartNoHistory: string;
+  chartNow: string;
+
+  // Settings Drawer
+  drawerKicker: string;
+  drawerTitle: string;
+  done: string;
+  languageLabel: string;
+  webBleTitle: string;
+  iosBluefyDrawerTip: string;
+  browserNoBleDrawerTip: string;
+  disconnectBle: string;
+  connectEsp32: string;
+  scanningShort: string;
+  stopSim: string;
+  startSim: string;
+  simScenariosTitle: string;
+  idle: string;
+  presetBalanced: string;
+  presetAsymRight: string;
+  presetEccDrop: string;
+  presetModeB: string;
+  simBleDropBtn: string;
+  lowBatOn: string;
+  simLowBat: string;
+  skipFatigue: string;
+  injectBadCrc: string;
+  resetHistory: string;
+  rxLabel: string;
+  dropLabel: string;
+  crcErrLabel: string;
+  calibrationTitle: string;
+  taringProgress: string;
+  tareLocked: string;
+  tareOpen: string;
+  holdGripTaring: string;
+  retareBtn: string;
+  exerciseLabel: string;
+  pulleyRatioLabel: string;
+  modeAOnly: string;
+  midRepPolicyLabel: string;
+  autoPauseShort: string;
+  live20HzShort: string;
+  tLeadLabel: string;
+  targetRepsLabel: string;
+  rawGattTitle: string;
+  crcPassShort: string;
+  notifyTitle: string;
+  waitingNotify: string;
+  discardedCrc: string;
+  writeTitle: string;
+  noWritesYet: string;
+}
+
+const EXERCISE_ZH_MAP: Record<string, string> = {
+  'Lat Pulldown': '高位下拉',
+  'Seated Cable Row': '坐姿划船',
+  'Cable Tricep Pushdown': '鋼索三頭下壓',
+  'Smith Bench Press': '史密斯臥推',
+  'Smith Shoulder Press': '史密斯肩推',
+  'Smith Squat': '史密斯深蹲',
+};
+
+export function translateExercise(name: string, lang: Language): string {
+  if (lang === 'en') return name;
+  return EXERCISE_ZH_MAP[name] ?? name;
+}
+
+export function formatShortDate(dateIso: string, fallback: string, lang: Language): string {
+  const d = new Date(dateIso);
+  if (Number.isNaN(d.getTime())) return fallback;
+  if (lang === 'zh-Hant') {
+    return `${d.getMonth() + 1}月${d.getDate()}日`;
+  }
+  return d.toLocaleDateString('en-US', { month: 'short', day: '2-digit' });
+}
+
+export function formatSetTimer(tutSec: number): string {
+  const total = Math.max(0, Math.floor(tutSec));
+  const mins = Math.floor(total / 60);
+  const secs = String(total % 60).padStart(2, '0');
+  return `${mins}:${secs}`;
+}
+
+export const TRANSLATIONS: Record<Language, TranslationStrings> = {
+  en: {
+    appName: 'GripPulse',
+    connLive: 'Connected',
+    connSim: 'Demo 20Hz',
+    connFailSafe: 'Fail-Safe',
+    connPairing: 'Pairing...',
+    connOffline: 'Offline',
+    openSettingsAria: 'Open Settings and Simulator Drawer',
+    switchLangAria: 'Switch language to Traditional Chinese',
+    tabSimple: 'Simple Visual',
+    tabDetailed: 'Detailed Data',
+    failSafePrefix: 'BLE Lost',
+    failSafeMiddle: 'Local Haptics ON',
+    failSafeFlashUnit: 'Flash',
+
+    modeACable: 'Cable Stack',
+    modeBSmith: 'Smith Machine',
+    modeAPinlessNo: 'Mode A',
+    modeBPinless: 'Mode B · Pinless',
+    glovesOnly: 'Gloves Only',
+    phaseIdle: 'Ready',
+    phaseConcentric: 'Pulling',
+    phaseEccentric: 'Lowering',
+    gearStatus: 'Hardware',
+    gearAllReady: '3 Nodes Ready',
+    gearModeBReady: '2 Gloves Ready',
+    gearStandby: 'Standby',
+    pinShort: 'Pin',
+    leftGloveShort: 'L-Glove',
+    rightGloveShort: 'R-Glove',
+    stackColumnLabel: 'Stack Travel',
+    totalForceLabel: 'Total Load',
+
+    iosHandoffTitle: 'Open in Bluefy for Bluetooth Pairing',
+    browserHandoffTitle: 'Web Bluetooth Unavailable in This Browser',
+    iosHandoffDesc:
+      'Apple Safari omits Web Bluetooth. Open this link in Bluefy – Web BLE Browser to connect hardware, or try Demo Mode below.',
+    browserHandoffDesc:
+      'Use Chrome/Edge on Android or Desktop for hardware pairing, or try Demo Mode below.',
+    openInBluefy: 'Open in Bluefy App',
+    copyHttpsLink: 'Copy HTTPS Link',
+    linkCopiedShort: '✓ Link Copied',
+    linkCopiedToast: '✓ HTTPS link copied — paste into Bluefy or Chrome/Edge',
+    ofRepsPrefix: 'of',
+    repsUnit: 'reps',
+    openSetLabel: 'OPEN',
+    pauseSet: 'Pause Set',
+    resumeSet: 'Resume Set',
+    bilateralBalance: 'Bilateral Balance',
+    wristCueActive: 'Wrist Cue Active',
+    inZone: 'In Zone ✓',
+    standby: 'Standby',
+    readyHeadline: 'Ready When You Are',
+    readySubStreaming: 'Grip the handle to track live left/right balance',
+    readySubIdle: 'Connect GripPulse or try Demo Mode below',
+    balancedHeadline: 'Balanced Pull — Keep Going!',
+    balancedSub: 'Smooth, even power on both hands',
+    leftBehindHeadline: 'Left Side Falling Behind — Squeeze Left!',
+    leftBehindSub: 'Gentle left wrist pulse guiding symmetry',
+    rightBehindHeadline: 'Right Side Falling Behind — Squeeze Right!',
+    rightBehindSub: 'Gentle right wrist pulse guiding symmetry',
+    gloveLeftShort: 'L',
+    gloveRightShort: 'R',
+    loweringTempo: 'Lowering Tempo',
+    brakeAlert: 'Brake Alert',
+    smooth: 'Smooth',
+    tempoLift: 'Lift',
+    tempoControlled: 'Controlled',
+    tempoTooFast: 'Too Fast',
+    controlledTempoOk: 'Controlled Tempo ✓',
+    loweringTooFastMsg: 'Lowering Too Fast — Control the Drop!',
+    setComplete: 'Set Complete',
+    latestSetRecap: 'Latest Set Recap',
+    setPrefix: 'Set',
+    takeawayGreat: 'Great Control!',
+    takeawaySlowDrop: 'Slow Down the Lowering Phase Next Set',
+    takeawayFocusLeft: 'Focus on Left Symmetry Next Set',
+    takeawayFocusRight: 'Focus on Right Symmetry Next Set',
+    weeklyConsistency: 'Weekly Consistency',
+    setsLoggedSuffix: 'sets logged',
+    weekDays: ['M', 'T', 'W', 'T', 'F', 'S', 'S'],
+    connectGripPulse: 'Connect GripPulse',
+    scanningGripPulse: 'Scanning for GripPulse...',
+    openInBluefyConnect: 'Open in Bluefy to Connect',
+    tryDemoWorkout: 'Try 20 Hz Demo Workout →',
+    startSet: 'Start Set',
+    finishSet: 'Finish Set',
+
+    printTitle: 'GripPulse Biomechanical Diagnostic Report',
+    printSub: 'HKU SPACE CCIT4080 · Class CL02, Group 09 · Non-Clinical Companion Telemetry',
+    bilateralForceHeading: 'Bilateral Force & Asymmetry',
+    crcOk: 'CRC-8 OK',
+    leftForce: 'Left Force',
+    rightForce: 'Right Force',
+    signedAsi: 'Signed ASI',
+    hapticTriggeredBanner: '⚡ ESP-NOW Wrist Haptic Triggered (>15% ASI)',
+    hapticLeftBadge: 'HAPTIC: L-WRIST',
+    hapticRightBadge: 'HAPTIC: R-WRIST',
+    limit15Label: '▲ 15% LIMIT ▲',
+    zoneAPull: 'Zone A (Pull)',
+    zoneBPush: 'Zone B (Push)',
+    modeAKinematicsHeading: 'Mode A Cable-Stack Kinematics',
+    heightLabel: 'Height h(t)',
+    vHandleLabel: 'v_handle',
+    pRelLabel: 'P_rel (L / R)',
+    brakeActiveBanner: '⚠ ECCENTRIC BRAKE CUE ACTIVE',
+    modeBTelemetryHeading: 'Mode B Pinless Telemetry',
+    modeBNotice:
+      'Height, velocity, P_rel, and eccentric brake metrics are hidden in Mode B (glove IMUs omitted by design).',
+    perRepForceHeading: 'Per-Rep Force',
+    exportPdf: 'Export PDF',
+    scoreLabel: 'Score',
+    tutLabel: 'TUT',
+    avgAsiLabel: 'Avg ASI',
+    brakeCuesLabel: 'Brake Cues',
+    repShort: 'Rep',
+    peakPrelLabel: 'Peak P_rel Index',
+    asiTrendHeading: '4-Week Bilateral ASI % Trend',
+    limit15Text: '15% Limit',
+    nodeBatteriesHeading: 'Node Batteries & 10-Set Flash Cache',
+    bufferedSuffix: 'Buffered',
+    node1Pin: 'Node 1 · Laser Pin',
+    node2LeftGlove: 'Node 2 · Left Glove',
+    node3RightGlove: 'Node 3 · Right Glove',
+    statusAbsentModeB: 'ABSENT (Mode B)',
+    statusMaster: 'Master',
+    statusStandby: 'Standby',
+    statusAutoHost: 'Auto-Host',
+    statusSlave: 'Slave',
+    absentShort: 'Absent',
+    syncFlashBadge: 'Flash Sync · 0xA4',
+    syncLiveBadge: 'Live',
+    asiShort: 'ASI',
+    printPerRepTitle: 'Per-Rep Table',
+    colRep: 'Rep',
+    colLeftN: 'Left (N)',
+    colRightN: 'Right (N)',
+    colAvgAsi: 'Avg ASI',
+    colEccSec: 'Ecc (s)',
+    colBrake: 'Brake',
+    yes: 'YES',
+
+    pdfReportSubtitle: 'Bilateral Resistance Training Diagnostic Summary',
+    pdfFilenameLabel: 'File ID',
+    pdfGeneratedAt: 'Generated',
+    pdfRatingExcellent: 'Excellent',
+    pdfRatingGood: 'Good',
+    pdfRatingFocus: 'Needs Focus',
+    pdfPeakLR: 'Peak L / R (N)',
+    pdfStatusCol: 'Status',
+    pdfStatusOk: 'Balanced',
+    pdfStatusAsym: 'ASI > 15%',
+    pdfStatusBrake: 'Brake',
+    pdfRecentSetsTitle: 'Recent Synced Sessions (Last 5)',
+    pdfHardwareSnapshot: 'Hardware & Sync Snapshot',
+    pdfDisclaimer:
+      'Non-clinical biofeedback prototype report. Gloves measure relative palmar contact force (20 kg RP-C30-ST); P_rel is a unitless relative unilateral index, not absolute Watts.',
+    exportPdfShort: 'PDF',
+
+    chartNoReps:
+      'No completed reps recorded in this set yet. Run at least 1 rep to inspect per-rep L/R force.',
+    chartLeftLegend: 'Left (N)',
+    chartRightLegend: 'Right (N)',
+    chartAsiOverLegend: 'ASI > 15%',
+    chartNoHistory: 'No historical sets logged yet.',
+    chartNow: 'Now',
+
+    drawerKicker: 'Settings & Telemetry Console',
+    drawerTitle: 'Hardware, Sim & GATT',
+    done: 'Done',
+    languageLabel: 'Language / 語言',
+    webBleTitle: 'Web Bluetooth 5.0',
+    iosBluefyDrawerTip: 'iOS Safari lacks Web Bluetooth — use Bluefy',
+    browserNoBleDrawerTip: 'Web Bluetooth unavailable in this browser',
+    disconnectBle: 'Disconnect BLE',
+    connectEsp32: 'Connect ESP32-C3',
+    scanningShort: 'Scanning...',
+    stopSim: 'Stop 20 Hz Sim',
+    startSim: 'Start 20 Hz Sim',
+    simScenariosTitle: '20 Hz Simulator Scenarios',
+    idle: 'IDLE',
+    presetBalanced: 'Mode A — Balanced Control (ASI ~3–5%, 2.8 s eccentric)',
+    presetAsymRight: 'Mode A — Late-Set Right Compensation (Reps 7–12 ramp ASI > 15%)',
+    presetEccDrop: 'Mode A — Fast Eccentric Drop (v_stack = -0.54 m/s Brake Cue)',
+    presetModeB: 'Mode B — Pinless Smith Machine (h(t)=0, v=0, ASI % only)',
+    simBleDropBtn: 'Simulate BLE Drop + 3-Set Flash Sync',
+    lowBatOn: 'Low-Bat Node 3: ON',
+    simLowBat: 'Sim Low-Bat (<3.4V)',
+    skipFatigue: 'Skip to Rep 7 Fatigue',
+    injectBadCrc: 'Inject Bad CRC-8',
+    resetHistory: 'Reset History',
+    rxLabel: 'RX',
+    dropLabel: 'Drop',
+    crcErrLabel: 'CRC Err',
+    calibrationTitle: 'Calibration & Config (0xA1–0xA5)',
+    taringProgress: 'Taring',
+    tareLocked: 'Tare Locked',
+    tareOpen: 'Tare Open',
+    holdGripTaring: 'Hold Steady Grip',
+    retareBtn: 'RE-TARE 2s Steady-Grip (0xA1)',
+    exerciseLabel: 'Exercise',
+    pulleyRatioLabel: 'Pulley Ratio (0xA2)',
+    modeAOnly: 'Mode A Only',
+    midRepPolicyLabel: 'Mid-Rep BLE Policy (0xA3)',
+    autoPauseShort: 'Auto-Pause (<10 ms)',
+    live20HzShort: 'Live 20 Hz (<15 ms)',
+    tLeadLabel: 'Eccentric T_lead (0xA5)',
+    targetRepsLabel: 'Target Reps',
+    rawGattTitle: 'Raw GATT Hex Inspector',
+    crcPassShort: 'CRC-8 PASS',
+    notifyTitle: '16-Byte Notify (beb5483e)',
+    waitingNotify: 'Waiting for 16-Byte Notify stream...',
+    discardedCrc: 'Discarded CRC Fail:',
+    writeTitle: '6-Byte Write Commands (1c95d5e3)',
+    noWritesYet: 'No outgoing GATT writes yet.',
+  },
+  'zh-Hant': {
+    appName: 'GripPulse',
+    connLive: '已連線',
+    connSim: '20Hz 模擬',
+    connFailSafe: '離線保護',
+    connPairing: '配對中...',
+    connOffline: '未連線',
+    openSettingsAria: '開啟設定與模擬器抽屜',
+    switchLangAria: '切換介面語言為英文',
+    tabSimple: '簡易視覺',
+    tabDetailed: '詳細數據',
+    failSafePrefix: '藍牙中斷',
+    failSafeMiddle: '手腕觸覺運作中',
+    failSafeFlashUnit: '快閃緩存',
+
+    modeACable: '鋼索配重',
+    modeBSmith: '史密斯機',
+    modeAPinlessNo: '模式 A',
+    modeBPinless: '模式 B · 無插銷',
+    glovesOnly: '雙手套模式',
+    phaseIdle: '準備中',
+    phaseConcentric: '發力上拉',
+    phaseEccentric: '離心下放',
+    gearStatus: '裝置狀態',
+    gearAllReady: '三節點就緒',
+    gearModeBReady: '雙手套就緒',
+    gearStandby: '待機中',
+    pinShort: '插銷',
+    leftGloveShort: '左套',
+    rightGloveShort: '右套',
+    stackColumnLabel: '配重行程',
+    totalForceLabel: '總接觸力',
+
+    iosHandoffTitle: '請使用 Bluefy 開啟藍牙配對',
+    browserHandoffTitle: '此瀏覽器不支援 Web Bluetooth',
+    iosHandoffDesc:
+      'Apple Safari 未支援網頁藍牙。請點擊下方以 Bluefy – Web BLE 瀏覽器開啟連接硬件，或直接啟動 20 Hz 模擬體驗。',
+    browserHandoffDesc:
+      '請使用 Android / 桌面版 Chrome 或 Edge 連接真實硬件，或直接於下方試用 20 Hz 模擬模式。',
+    openInBluefy: '於 Bluefy App 開啟',
+    copyHttpsLink: '複製 HTTPS 連結',
+    linkCopiedShort: '✓ 已複製連結',
+    linkCopiedToast: '✓ 已複製 HTTPS 連結 — 請貼上至 Bluefy 或 Chrome/Edge',
+    ofRepsPrefix: '目標',
+    repsUnit: '下',
+    openSetLabel: '自由組',
+    pauseSet: '暫停本組',
+    resumeSet: '繼續訓練',
+    bilateralBalance: '左右發力平衡',
+    wristCueActive: '腕部提示觸發中',
+    inZone: '平衡區間 ✓',
+    standby: '待機中',
+    readyHeadline: '準備就緒，隨時開始',
+    readySubStreaming: '握緊手把即可即時追蹤雙手發力平衡',
+    readySubIdle: '請連接 GripPulse 裝置或先試用模擬訓練',
+    balancedHeadline: '左右發力平衡 — 繼續保持！',
+    balancedSub: '雙手輸出穩定均勻，動作流暢',
+    leftBehindHeadline: '左側發力落後 — 左手再發力！',
+    leftBehindSub: '左腕震動提示已觸發，引導雙側對稱',
+    rightBehindHeadline: '右側發力落後 — 右手再發力！',
+    rightBehindSub: '右腕震動提示已觸發，引導雙側對稱',
+    gloveLeftShort: '左',
+    gloveRightShort: '右',
+    loweringTempo: '下放離心節奏',
+    brakeAlert: '剎車警告',
+    smooth: '穩定受控',
+    tempoLift: '發力拉起',
+    tempoControlled: '受控下放',
+    tempoTooFast: '下放過快',
+    controlledTempoOk: '節奏穩定受控 ✓',
+    loweringTooFastMsg: '下放過快 — 請控制下放速度！',
+    setComplete: '本組完成',
+    latestSetRecap: '最近一組回顧',
+    setPrefix: '第',
+    takeawayGreat: '控制極佳！',
+    takeawaySlowDrop: '下一組請放慢離心下放速度',
+    takeawayFocusLeft: '下一組專注強化左側對稱發力',
+    takeawayFocusRight: '下一組專注強化右側對稱發力',
+    weeklyConsistency: '每週訓練紀錄',
+    setsLoggedSuffix: '組已記錄',
+    weekDays: ['一', '二', '三', '四', '五', '六', '日'],
+    connectGripPulse: '連接 GripPulse',
+    scanningGripPulse: '正在搜尋 GripPulse...',
+    openInBluefyConnect: '於 Bluefy 開啟並連接',
+    tryDemoWorkout: '試用 20 Hz 模擬訓練 →',
+    startSet: '開始訓練組',
+    finishSet: '完成本組',
+
+    printTitle: 'GripPulse 生物力學訓練診斷報告',
+    printSub: 'HKU SPACE CCIT4080 · CL02 班第 09 組 · 非醫療輔助遙測報告',
+    bilateralForceHeading: '雙側力量與不對稱指數',
+    crcOk: 'CRC-8 校驗通過',
+    leftForce: '左側力量',
+    rightForce: '右側力量',
+    signedAsi: '有向 ASI',
+    hapticTriggeredBanner: '⚡ ESP-NOW 手腕觸覺提示已觸發 (>15% ASI)',
+    hapticLeftBadge: '觸覺：左腕',
+    hapticRightBadge: '觸覺：右腕',
+    limit15Label: '▲ 15% 上限 ▲',
+    zoneAPull: 'A 區（指根拉力）',
+    zoneBPush: 'B 區（掌跟推力）',
+    modeAKinematicsHeading: '模式 A 鋼索配重運動學',
+    heightLabel: '高度 h(t)',
+    vHandleLabel: '手把速度',
+    pRelLabel: 'P_rel (左/右)',
+    brakeActiveBanner: '⚠ 離心剎車警告觸發',
+    modeBTelemetryHeading: '模式 B 無插銷遙測',
+    modeBNotice:
+      '模式 B（史密斯機／槓鈴）因刻意省去手套 IMU 以免漂移並控制成本，故自動隱藏高度、速度、P_rel 與離心剎車指標。',
+    perRepForceHeading: '每下動作力量分析',
+    exportPdf: '匯出 PDF',
+    scoreLabel: '執行評分',
+    tutLabel: '受張時間',
+    avgAsiLabel: '平均 ASI',
+    brakeCuesLabel: '離心剎車',
+    repShort: '第',
+    peakPrelLabel: '峰值 P_rel 指數',
+    asiTrendHeading: '四週雙側 ASI % 趨勢',
+    limit15Text: '15% 上限',
+    nodeBatteriesHeading: '三節點電量與 10 組離線快閃緩存',
+    bufferedSuffix: '組待同步',
+    node1Pin: '節點 1 · 智能雷射插銷',
+    node2LeftGlove: '節點 2 · 左手智能手套',
+    node3RightGlove: '節點 3 · 右手智能手套',
+    statusAbsentModeB: '未檢測（模式 B）',
+    statusMaster: '主控端',
+    statusStandby: '待機',
+    statusAutoHost: '自動主控',
+    statusSlave: '從屬端',
+    absentShort: '未連接',
+    syncFlashBadge: '快閃同步 · 0xA4',
+    syncLiveBadge: '即時串流',
+    asiShort: 'ASI',
+    printPerRepTitle: '每下動作詳細數據表',
+    colRep: '次數',
+    colLeftN: '左側 (N)',
+    colRightN: '右側 (N)',
+    colAvgAsi: '平均 ASI',
+    colEccSec: '離心 (秒)',
+    colBrake: '剎車',
+    yes: '是',
+
+    pdfReportSubtitle: '雙側阻力訓練生物力學診斷摘要',
+    pdfFilenameLabel: '報告檔名',
+    pdfGeneratedAt: '生成時間',
+    pdfRatingExcellent: '極佳',
+    pdfRatingGood: '良好',
+    pdfRatingFocus: '需加強對稱',
+    pdfPeakLR: '峰值 左/右 (N)',
+    pdfStatusCol: '狀態',
+    pdfStatusOk: '平衡',
+    pdfStatusAsym: '失衡 >15%',
+    pdfStatusBrake: '剎車警示',
+    pdfRecentSetsTitle: '近期訓練紀錄（最近 5 組）',
+    pdfHardwareSnapshot: '裝置電量與同步狀態',
+    pdfDisclaimer:
+      '非醫療用途訓練回饋報告。手套量測為相對掌面接觸力（20 kg RP-C30-ST）；P_rel 為無單位相對單側功率指數，並非絕對瓦特數。',
+    exportPdfShort: 'PDF',
+
+    chartNoReps: '此組尚未記錄完整動作次數，請至少完成 1 下以檢視雙側力量分佈。',
+    chartLeftLegend: '左側 (N)',
+    chartRightLegend: '右側 (N)',
+    chartAsiOverLegend: 'ASI > 15%',
+    chartNoHistory: '暫無歷史訓練紀錄。',
+    chartNow: '最新',
+
+    drawerKicker: '設定與遙測主控台',
+    drawerTitle: '硬件、模擬與 GATT',
+    done: '完成',
+    languageLabel: '介面語言 / Language',
+    webBleTitle: 'Web Bluetooth 5.0 連線',
+    iosBluefyDrawerTip: 'iOS Safari 不支援網頁藍牙 — 請改用 Bluefy',
+    browserNoBleDrawerTip: '此瀏覽器未啟用 Web Bluetooth',
+    disconnectBle: '中斷藍牙連線',
+    connectEsp32: '連接 ESP32-C3',
+    scanningShort: '搜尋中...',
+    stopSim: '停止 20 Hz 模擬',
+    startSim: '啟動 20 Hz 模擬',
+    simScenariosTitle: '20 Hz 預設模擬情境',
+    idle: '待機',
+    presetBalanced: '模式 A — 平衡控制（ASI ~3–5%，2.8 秒受控離心）',
+    presetAsymRight: '模式 A — 組末右側代償（第 7–12 下 ASI 攀升 > 15%）',
+    presetEccDrop: '模式 A — 快速離心墜落（v_stack = -0.54 m/s 觸發剎車）',
+    presetModeB: '模式 B — 無插銷史密斯機（無高度/速度，僅顯示 ASI %）',
+    simBleDropBtn: '模擬藍牙斷線 + 3 組快閃自動補傳',
+    lowBatOn: '節點 3 低電量模擬：開啟',
+    simLowBat: '模擬低電量 (<3.4V)',
+    skipFatigue: '跳至第 7 下疲勞代償',
+    injectBadCrc: '注入錯誤 CRC-8 封包',
+    resetHistory: '重設示範紀錄',
+    rxLabel: '已接收',
+    dropLabel: '遺失',
+    crcErrLabel: 'CRC 錯誤',
+    calibrationTitle: '校準與參數寫入 (0xA1–0xA5)',
+    taringProgress: '歸零校準中',
+    tareLocked: '已鎖定基準',
+    tareOpen: '未鎖定',
+    holdGripTaring: '請保持輕握歸零',
+    retareBtn: '2 秒穩握歸零校準 (0xA1)',
+    exerciseLabel: '訓練動作',
+    pulleyRatioLabel: '滑輪比縮放 (0xA2)',
+    modeAOnly: '僅限模式 A',
+    midRepPolicyLabel: '組中藍牙共存策略 (0xA3)',
+    autoPauseShort: '組中暫停 (<10 ms)',
+    live20HzShort: '持續 20 Hz (<15 ms)',
+    tLeadLabel: '離心提前時間 T_lead (0xA5)',
+    targetRepsLabel: '目標次數',
+    rawGattTitle: '原始 GATT 十六進制監測',
+    crcPassShort: 'CRC-8 通過',
+    notifyTitle: '16 位元組通知封包 (beb5483e)',
+    waitingNotify: '等待 16 位元組遙測串流...',
+    discardedCrc: '已丟棄錯誤校驗封包：',
+    writeTitle: '6 位元組寫入指令紀錄 (1c95d5e3)',
+    noWritesYet: '尚未發送任何 GATT 寫入指令。',
+  },
+};
