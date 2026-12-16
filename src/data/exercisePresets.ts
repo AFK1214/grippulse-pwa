@@ -2,6 +2,41 @@ import type { HardwareMode, PulleyRatio } from '../types/telemetry';
 
 export type ForceZone = 'A' | 'B';
 
+export type ExerciseId =
+  | 'lat_pulldown'
+  | 'seated_row'
+  | 'straight_arm_pulldown'
+  | 'tricep_pushdown'
+  | 'chest_press_machine'
+  | 'shoulder_press_machine'
+  | 'cable_curl_face_pull'
+  | 'smith_bench_press'
+  | 'smith_overhead_press'
+  | 'barbell_bench_press'
+  | 'barbell_smith_row'
+  | 'pull_ups'
+  | 'barbell_deadlift';
+
+const PRESET_TO_VECTOR_ID: Record<string, ExerciseId> = {
+  'lat-pulldown': 'lat_pulldown',
+  'seated-cable-row': 'seated_row',
+  'straight-arm-pulldown': 'straight_arm_pulldown',
+  'tricep-pushdown': 'tricep_pushdown',
+  'chest-press-machine': 'chest_press_machine',
+  'shoulder-press-machine': 'shoulder_press_machine',
+  'cable-curl-face-pull': 'cable_curl_face_pull',
+  'smith-bench-press': 'smith_bench_press',
+  'smith-overhead-press': 'smith_overhead_press',
+  'barbell-bench-press': 'barbell_bench_press',
+  'barbell-smith-row': 'barbell_smith_row',
+  'pull-ups': 'pull_ups',
+  'barbell-deadlift': 'barbell_deadlift',
+};
+
+export function toVectorExerciseId(presetId: string): ExerciseId {
+  return PRESET_TO_VECTOR_ID[presetId] ?? 'lat_pulldown';
+}
+
 export interface ExercisePreset {
   id: string;
   mode: HardwareMode;

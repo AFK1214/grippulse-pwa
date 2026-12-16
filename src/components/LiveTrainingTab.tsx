@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BIOMECHANICS } from '../ble/gattCodec';
+import { toVectorExerciseId } from '../data/exercisePresets';
 import {
   formatSetTimer,
   translateExercise,
@@ -23,6 +24,7 @@ import {
   TrophyIcon,
   ZapIcon,
 } from './Icons';
+import { ExerciseVectorGraphic } from './ExerciseVectorGraphic';
 import { EccentricTempoGraphic } from './visuals/EccentricTempoGraphic';
 import { ExercisePresetCard } from './visuals/ExercisePresetCard';
 import { HardwareSetupGuide } from './visuals/HardwareSetupGuide';
@@ -63,6 +65,7 @@ export function LiveTrainingTab({
     activeMode,
     pulleyK,
     primaryZone,
+    selectedPreset,
     tLeadSec,
     repTarget,
     hudSnapshot,
@@ -605,6 +608,16 @@ export function LiveTrainingTab({
                 {t.primaryZonePrefix}: {primaryZone === 'A' ? t.zoneAPull : t.zoneBPush}
               </span>
             </div>
+
+            <ExerciseVectorGraphic
+              exerciseId={toVectorExerciseId(selectedPreset.id)}
+              exerciseName={translateExercise(selectedPreset.enName, language)}
+              mode={activeMode}
+              primaryZone={primaryZone}
+              forceLeftN={fL}
+              forceRightN={fR}
+              asiPct={asiPct}
+            />
 
             <div className="metric-grid-3">
               <div className="stat-tile">
