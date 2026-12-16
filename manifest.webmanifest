@@ -1,0 +1,18 @@
+{
+  "name": "GripPulse Companion",
+  "short_name": "GripPulse",
+  "description": "Web Bluetooth companion HUD, calibration console, post-set diagnostics, and offline Flash log manager for GripPulse dual-mode haptic training hardware.",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1120",
+  "theme_color": "#0b1120",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
