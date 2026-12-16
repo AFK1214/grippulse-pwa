@@ -1,4 +1,5 @@
 import { BIOMECHANICS } from '../../ble/gattCodec';
+import { toVectorExerciseId, type ExerciseId } from '../../data/exercisePresets';
 import { TRANSLATIONS } from '../../i18n/translations';
 import type { WorkoutStore } from '../../store/useWorkoutStore';
 import { ActivityIcon, CheckCircleIcon, ShieldCheckIcon, ZapIcon } from '../Icons';
@@ -7,12 +8,107 @@ interface HumanBalanceAvatarProps {
   store: WorkoutStore;
 }
 
+function HandNode({
+  cx,
+  cy,
+  color,
+  isLagging,
+}: {
+  cx: number;
+  cy: number;
+  color: string;
+  isLagging: boolean;
+}) {
+  return (
+    <g className={isLagging ? 'svg-glove-pulse' : undefined}>
+      <circle cx={cx} cy={cy} r="10.5" fill={color} fillOpacity="0.22" />
+      <circle
+        cx={cx}
+        cy={cy}
+        r="6"
+        fill={color}
+        stroke="#020617"
+        strokeWidth="1.8"
+      />
+      {isLagging && (
+        <>
+          <circle
+            cx={cx}
+            cy={cy}
+            r="14"
+            stroke="#f87171"
+            strokeWidth="1.6"
+            strokeDasharray="3 3"
+            fill="none"
+          />
+          <circle
+            cx={cx}
+            cy={cy}
+            r="19"
+            stroke="#f87171"
+            strokeWidth="1.2"
+            strokeDasharray="2 4"
+            fill="none"
+            strokeOpacity="0.7"
+          />
+        </>
+      )}
+    </g>
+  );
+}
+
+function SplitTorso({
+  topY,
+  botY,
+  halfShoulderW,
+  halfWaistW,
+  leftColor,
+  rightColor,
+  highlightActive,
+}: {
+  topY: number;
+  botY: number;
+  halfShoulderW: number;
+  halfWaistW: number;
+  leftColor: string;
+  rightColor: string;
+  highlightActive: boolean;
+}) {
+  const fillOpacity = highlightActive ? 0.42 : 0.22;
+  return (
+    <g>
+      <path
+        d={`M 130 ${topY} L ${130 - halfShoulderW} ${topY + 4} L ${130 - halfWaistW} ${botY} L 130 ${botY} Z`}
+        fill={leftColor}
+        fillOpacity={fillOpacity}
+        stroke={leftColor}
+        strokeWidth="1.4"
+      />
+      <path
+        d={`M 130 ${topY} L ${130 + halfShoulderW} ${topY + 4} L ${130 + halfWaistW} ${botY} L 130 ${botY} Z`}
+        fill={rightColor}
+        fillOpacity={fillOpacity}
+        stroke={rightColor}
+        strokeWidth="1.4"
+      />
+    </g>
+  );
+}
+
 export function HumanBalanceAvatar({ store }: HumanBalanceAvatarProps) {
-  const { language, connectionStatus, latestFrame, activeMode } = store;
+  const {
+    language,
+    connectionStatus,
+    latestFrame,
+    activeMode,
+    selectedPreset,
+    primaryZone,
+  } = store;
   const t = TRANSLATIONS[language];
 
   const isModeB = activeMode === 'B';
   const isStreaming = connectionStatus === 'BLE_LIVE' || connectionStatus === 'SIMULATOR';
+  const exerciseId = toVectorExerciseId(selectedPreset.id);
 
   const fL = latestFrame?.forceLeftN ?? 0;
   const fR = latestFrame?.forceRightN ?? 0;
@@ -33,10 +129,10 @@ export function HumanBalanceAvatar({ store }: HumanBalanceAvatarProps) {
   const isBalanced = aboveDeadband && !isLeftBehind && !isRightBehind;
 
   const beamTiltDeg = aboveDeadband
-    ? Math.max(-11, Math.min(11, (asiPct / 22) * 11))
+    ? Math.max(-8, Math.min(8, (asiPct / 22) * 8))
     : 0;
   const bubbleOffsetX = aboveDeadband
-    ? Math.max(-52, Math.min(52, (asiPct / 22) * 52))
+    ? Math.max(-46, Math.min(46, (asiPct / 22) * 46))
     : 0;
 
   let headline = t.readyHeadline;
@@ -46,26 +142,307 @@ export function HumanBalanceAvatar({ store }: HumanBalanceAvatarProps) {
   if (isLeftBehind) {
     headline = t.avatarLeftLagTitle;
     subline = t.leftBehindSub;
-    statusColor = '#F59E0B';
+    statusColor = '#f87171';
   } else if (isRightBehind) {
     headline = t.avatarRightLagTitle;
     subline = t.rightBehindSub;
-    statusColor = '#F59E0B';
+    statusColor = '#f87171';
   } else if (isBalanced) {
-    headline = t.avatarBalancedTitle;
+    headline = primaryZone === 'B' ? t.avatarBalancedPushTitle : t.avatarBalancedTitle;
     subline = t.avatarBalancedSub;
-    statusColor = '#10B981';
+    statusColor = '#10b981';
   }
 
-  const leftColor = isLeftBehind ? '#F59E0B' : isBalanced ? '#10B981' : '#38BDF8';
-  const rightColor = isRightBehind ? '#F59E0B' : isBalanced ? '#10B981' : '#38BDF8';
+  const leftColor = isLeftBehind ? '#f87171' : isBalanced ? '#10b981' : '#38bdf8';
+  const rightColor = isRightBehind ? '#f87171' : isBalanced ? '#10b981' : '#f97316';
+  const highlightActive = isBalanced || isLeftBehind || isRightBehind;
+
+  const renderPose = (id: ExerciseId) => {
+    switch (id) {
+      case 'lat_pulldown':
+        return (
+          <g>
+            {/* Top Pulley & Cable */}
+            <circle cx="130" cy="10" r="4.5" fill="#0f172a" stroke="#64748b" strokeWidth="1.8" />
+            <line x1="130" y1="14.5" x2="130" y2="23" stroke="#64748b" strokeWidth="1.8" strokeDasharray="3 2" />
+            {/* Head & Seated Torso */}
+            <circle cx="130" cy="42" r="9.5" fill="#1e293b" stroke="#cbd5e1" strokeWidth="1.8" />
+            <SplitTorso topY={54} botY={102} halfShoulderW={21} halfWaistW={14} leftColor={leftColor} rightColor={rightColor} highlightActive={highlightActive} />
+            {/* Y-Arms gripping Overhead Curved Lat Bar */}
+            <path d="M 110 58 L 93 43 L 82 26" stroke={leftColor} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            <path d="M 150 58 L 167 43 L 178 26" stroke={rightColor} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            <g transform={`rotate(${beamTiltDeg.toFixed(1)} 130 23)`} style={{ transition: 'transform 150ms ease-out' }}>
+              <path d="M 68 30 L 84 23 L 176 23 L 192 30" stroke="#94a3b8" strokeWidth="4.2" strokeLinecap="round" fill="none" />
+              <HandNode cx={82} cy={25} color={leftColor} isLagging={isLeftBehind} />
+              <HandNode cx={178} cy={25} color={rightColor} isLagging={isRightBehind} />
+            </g>
+          </g>
+        );
+
+      case 'seated_row':
+        return (
+          <g>
+            {/* Front Pulley + Horizontal Cable */}
+            <circle cx="130" cy="108" r="4.5" fill="#0f172a" stroke="#64748b" strokeWidth="1.8" />
+            <line x1="130" y1="77" x2="130" y2="103.5" stroke="#64748b" strokeWidth="2" strokeDasharray="3 2" />
+            {/* Head & Seated Torso */}
+            <circle cx="130" cy="30" r="9.5" fill="#1e293b" stroke="#cbd5e1" strokeWidth="1.8" />
+            <SplitTorso topY={42} botY={92} halfShoulderW={21} halfWaistW={15} leftColor={leftColor} rightColor={rightColor} highlightActive={highlightActive} />
+            {/* Elbows Pulled Back Tight Beside Waist -> Hands on Central V-Handle */}
+            <path d="M 110 47 L 93 64 L 114 75" stroke={leftColor} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            <path d="M 150 47 L 167 64 L 146 75" stroke={rightColor} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            <g transform={`rotate(${beamTiltDeg.toFixed(1)} 130 75)`} style={{ transition: 'transform 150ms ease-out' }}>
+              <path d="M 114 75 L 130 82 L 146 75" stroke="#94a3b8" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+              <HandNode cx={114} cy={75} color={leftColor} isLagging={isLeftBehind} />
+              <HandNode cx={146} cy={75} color={rightColor} isLagging={isRightBehind} />
+            </g>
+          </g>
+        );
+
+      case 'straight_arm_pulldown':
+        return (
+          <g>
+            {/* Overhead Angled Cable */}
+            <circle cx="130" cy="9" r="4.5" fill="#0f172a" stroke="#64748b" strokeWidth="1.8" />
+            <line x1="130" y1="13.5" x2="112" y2="90" stroke="#64748b" strokeWidth="1.4" strokeDasharray="3 2" />
+            <line x1="130" y1="13.5" x2="148" y2="90" stroke="#64748b" strokeWidth="1.4" strokeDasharray="3 2" />
+            {/* Head & Standing Torso */}
+            <circle cx="130" cy="30" r="9.5" fill="#1e293b" stroke="#cbd5e1" strokeWidth="1.8" />
+            <SplitTorso topY={42} botY={88} halfShoulderW={21} halfWaistW={14} leftColor={leftColor} rightColor={rightColor} highlightActive={highlightActive} />
+            {/* Arms Extended Straight Downward to Thigh-Level Straight Bar */}
+            <path d="M 109 46 L 102 69 L 98 92" stroke={leftColor} strokeWidth="6" strokeLinecap="round" fill="none" />
+            <path d="M 151 46 L 158 69 L 162 92" stroke={rightColor} strokeWidth="6" strokeLinecap="round" fill="none" />
+            <g transform={`rotate(${beamTiltDeg.toFixed(1)} 130 92)`} style={{ transition: 'transform 150ms ease-out' }}>
+              <line x1="88" y1="92" x2="172" y2="92" stroke="#94a3b8" strokeWidth="4.2" strokeLinecap="round" />
+              <HandNode cx={98} cy={92} color={leftColor} isLagging={isLeftBehind} />
+              <HandNode cx={162} cy={92} color={rightColor} isLagging={isRightBehind} />
+            </g>
+          </g>
+        );
+
+      case 'tricep_pushdown':
+        return (
+          <g>
+            {/* Top Pulley + Split V-Rope */}
+            <circle cx="130" cy="10" r="4.5" fill="#0f172a" stroke="#64748b" strokeWidth="1.8" />
+            <line x1="130" y1="14.5" x2="130" y2="34" stroke="#64748b" strokeWidth="1.8" />
+            {/* Head & Standing Torso */}
+            <circle cx="130" cy="36" r="9.5" fill="#1e293b" stroke="#cbd5e1" strokeWidth="1.8" />
+            <SplitTorso topY={48} botY={96} halfShoulderW={20} halfWaistW={14} leftColor={leftColor} rightColor={rightColor} highlightActive={highlightActive} />
+            {/* Upper Arms Tucked Vertically Beside Ribs -> Pressing V-Rope Ends Down */}
+            <path d="M 111 52 L 105 68 L 102 86" stroke={leftColor} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            <path d="M 149 52 L 155 68 L 158 86" stroke={rightColor} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            <g transform={`rotate(${beamTiltDeg.toFixed(1)} 130 62)`} style={{ transition: 'transform 150ms ease-out' }}>
+              <path d="M 130 34 L 102 86" stroke="#94a3b8" strokeWidth="2.8" strokeLinecap="round" />
+              <path d="M 130 34 L 158 86" stroke="#94a3b8" strokeWidth="2.8" strokeLinecap="round" />
+              <HandNode cx={102} cy={86} color={leftColor} isLagging={isLeftBehind} />
+              <HandNode cx={158} cy={86} color={rightColor} isLagging={isRightBehind} />
+            </g>
+          </g>
+        );
+
+      case 'chest_press_machine':
+        return (
+          <g>
+            {/* Machine Backrest Pad */}
+            <rect x="115" y="42" width="30" height="58" rx="7" fill="#0f172a" stroke="#475569" strokeWidth="1.8" />
+            {/* Head & Seated Torso */}
+            <circle cx="130" cy="30" r="9.5" fill="#1e293b" stroke="#cbd5e1" strokeWidth="1.8" />
+            <SplitTorso topY={44} botY={94} halfShoulderW={21} halfWaistW={14} leftColor={leftColor} rightColor={rightColor} highlightActive={highlightActive} />
+            {/* Wide Elbows Pressing Dual Vertical Machine Handles */}
+            <path d="M 110 49 L 86 58 L 76 62" stroke={leftColor} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            <path d="M 150 49 L 174 58 L 184 62" stroke={rightColor} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            <g transform={`rotate(${beamTiltDeg.toFixed(1)} 130 62)`} style={{ transition: 'transform 150ms ease-out' }}>
+              <line x1="76" y1="48" x2="76" y2="76" stroke="#94a3b8" strokeWidth="4.5" strokeLinecap="round" />
+              <line x1="184" y1="48" x2="184" y2="76" stroke="#94a3b8" strokeWidth="4.5" strokeLinecap="round" />
+              <HandNode cx={76} cy={62} color={leftColor} isLagging={isLeftBehind} />
+              <HandNode cx={184} cy={62} color={rightColor} isLagging={isRightBehind} />
+            </g>
+          </g>
+        );
+
+      case 'shoulder_press_machine':
+        return (
+          <g>
+            {/* Seat Backrest */}
+            <rect x="118" y="48" width="24" height="52" rx="6" fill="#0f172a" stroke="#475569" strokeWidth="1.6" />
+            {/* Head & Seated Torso */}
+            <circle cx="130" cy="36" r="9.5" fill="#1e293b" stroke="#cbd5e1" strokeWidth="1.8" />
+            <SplitTorso topY={48} botY={98} halfShoulderW={21} halfWaistW={14} leftColor={leftColor} rightColor={rightColor} highlightActive={highlightActive} />
+            {/* W-Pose Elbows at Shoulder Height Pushing Dual Overhead Handles */}
+            <path d="M 110 53 L 88 58 L 84 32" stroke={leftColor} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            <path d="M 150 53 L 172 58 L 176 32" stroke={rightColor} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            <g transform={`rotate(${beamTiltDeg.toFixed(1)} 130 32)`} style={{ transition: 'transform 150ms ease-out' }}>
+              <line x1="70" y1="32" x2="96" y2="32" stroke="#94a3b8" strokeWidth="4.2" strokeLinecap="round" />
+              <line x1="164" y1="32" x2="190" y2="32" stroke="#94a3b8" strokeWidth="4.2" strokeLinecap="round" />
+              <HandNode cx={84} cy={32} color={leftColor} isLagging={isLeftBehind} />
+              <HandNode cx={176} cy={32} color={rightColor} isLagging={isRightBehind} />
+            </g>
+          </g>
+        );
+
+      case 'cable_curl_face_pull':
+        return (
+          <g>
+            {/* Dual Cable Towers on Left & Right Edges */}
+            <line x1="54" y1="16" x2="54" y2="104" stroke="#475569" strokeWidth="2.8" strokeLinecap="round" />
+            <line x1="206" y1="16" x2="206" y2="104" stroke="#475569" strokeWidth="2.8" strokeLinecap="round" />
+            <circle cx="54" cy="40" r="3.5" fill="#64748b" />
+            <circle cx="206" cy="40" r="3.5" fill="#64748b" />
+            {/* Side Cables Angled Inward to Stirrup Handles */}
+            <line x1="54" y1="40" x2="90" y2="54" stroke="#64748b" strokeWidth="1.8" strokeDasharray="3 2" />
+            <line x1="206" y1="40" x2="170" y2="54" stroke="#64748b" strokeWidth="1.8" strokeDasharray="3 2" />
+            {/* Head & Standing Torso */}
+            <circle cx="130" cy="34" r="9.5" fill="#1e293b" stroke="#cbd5e1" strokeWidth="1.8" />
+            <SplitTorso topY={46} botY={98} halfShoulderW={21} halfWaistW={14} leftColor={leftColor} rightColor={rightColor} highlightActive={highlightActive} />
+            {/* Bent Arms Holding Stirrup Handles Near Shoulders */}
+            <path d="M 110 50 L 98 68 L 90 54" stroke={leftColor} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            <path d="M 150 50 L 162 68 L 170 54" stroke={rightColor} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            <HandNode cx={90} cy={54} color={leftColor} isLagging={isLeftBehind} />
+            <HandNode cx={170} cy={54} color={rightColor} isLagging={isRightBehind} />
+          </g>
+        );
+
+      case 'smith_bench_press':
+        return (
+          <g>
+            {/* Vertical Smith Guide Rails + Linear Bearings */}
+            <line x1="56" y1="12" x2="56" y2="108" stroke="#475569" strokeWidth="3" strokeLinecap="round" />
+            <line x1="204" y1="12" x2="204" y2="108" stroke="#475569" strokeWidth="3" strokeLinecap="round" />
+            {/* Bench Silhouette */}
+            <rect x="114" y="42" width="32" height="62" rx="6" fill="#0f172a" stroke="#334155" strokeWidth="1.5" />
+            {/* Head & Torso */}
+            <circle cx="130" cy="30" r="9.5" fill="#1e293b" stroke="#cbd5e1" strokeWidth="1.8" />
+            <SplitTorso topY={44} botY={96} halfShoulderW={20} halfWaistW={14} leftColor={leftColor} rightColor={rightColor} highlightActive={highlightActive} />
+            {/* Pressing Arms */}
+            <path d="M 111 49 L 94 56 L 86 64" stroke={leftColor} strokeWidth="6" strokeLinecap="round" fill="none" />
+            <path d="M 149 49 L 166 56 L 174 64" stroke={rightColor} strokeWidth="6" strokeLinecap="round" fill="none" />
+            {/* Guided Horizontal Barbell Across Chest */}
+            <g transform={`rotate(${beamTiltDeg.toFixed(1)} 130 64)`} style={{ transition: 'transform 150ms ease-out' }}>
+              <rect x="51" y="57" width="10" height="14" rx="2" fill="#64748b" />
+              <rect x="199" y="57" width="10" height="14" rx="2" fill="#64748b" />
+              <line x1="56" y1="64" x2="204" y2="64" stroke="#94a3b8" strokeWidth="4.2" strokeLinecap="round" />
+              <HandNode cx={86} cy={64} color={leftColor} isLagging={isLeftBehind} />
+              <HandNode cx={174} cy={64} color={rightColor} isLagging={isRightBehind} />
+            </g>
+          </g>
+        );
+
+      case 'smith_overhead_press':
+        return (
+          <g>
+            {/* Vertical Smith Guide Rails */}
+            <line x1="56" y1="12" x2="56" y2="108" stroke="#475569" strokeWidth="3" strokeLinecap="round" />
+            <line x1="204" y1="12" x2="204" y2="108" stroke="#475569" strokeWidth="3" strokeLinecap="round" />
+            {/* Head & Seated/Standing Torso */}
+            <circle cx="130" cy="48" r="9.5" fill="#1e293b" stroke="#cbd5e1" strokeWidth="1.8" />
+            <SplitTorso topY={60} botY={106} halfShoulderW={21} halfWaistW={14} leftColor={leftColor} rightColor={rightColor} highlightActive={highlightActive} />
+            {/* Arms Pressing Barbell Upward */}
+            <path d="M 110 64 L 92 52 L 88 32" stroke={leftColor} strokeWidth="6" strokeLinecap="round" fill="none" />
+            <path d="M 150 64 L 168 52 L 172 32" stroke={rightColor} strokeWidth="6" strokeLinecap="round" fill="none" />
+            <g transform={`rotate(${beamTiltDeg.toFixed(1)} 130 32)`} style={{ transition: 'transform 150ms ease-out' }}>
+              <rect x="51" y="25" width="10" height="14" rx="2" fill="#64748b" />
+              <rect x="199" y="25" width="10" height="14" rx="2" fill="#64748b" />
+              <line x1="56" y1="32" x2="204" y2="32" stroke="#94a3b8" strokeWidth="4.2" strokeLinecap="round" />
+              <HandNode cx={88} cy={32} color={leftColor} isLagging={isLeftBehind} />
+              <HandNode cx={172} cy={32} color={rightColor} isLagging={isRightBehind} />
+            </g>
+          </g>
+        );
+
+      case 'barbell_bench_press':
+        return (
+          <g>
+            {/* Flat Bench Support */}
+            <rect x="114" y="42" width="32" height="62" rx="6" fill="#0f172a" stroke="#334155" strokeWidth="1.5" />
+            {/* Head & Supine Torso */}
+            <circle cx="130" cy="30" r="9.5" fill="#1e293b" stroke="#cbd5e1" strokeWidth="1.8" />
+            <SplitTorso topY={44} botY={96} halfShoulderW={21} halfWaistW={14} leftColor={leftColor} rightColor={rightColor} highlightActive={highlightActive} />
+            {/* Arms Angled Out Gripping Horizontal Free Barbell */}
+            <path d="M 110 49 L 94 56 L 86 64" stroke={leftColor} strokeWidth="6" strokeLinecap="round" fill="none" />
+            <path d="M 150 49 L 166 56 L 174 64" stroke={rightColor} strokeWidth="6" strokeLinecap="round" fill="none" />
+            <g transform={`rotate(${beamTiltDeg.toFixed(1)} 130 64)`} style={{ transition: 'transform 150ms ease-out' }}>
+              <rect x="52" y="49" width="7" height="30" rx="2" fill="#64748b" />
+              <rect x="61" y="53" width="5" height="22" rx="1.5" fill="#475569" />
+              <rect x="194" y="53" width="5" height="22" rx="1.5" fill="#475569" />
+              <rect x="201" y="49" width="7" height="30" rx="2" fill="#64748b" />
+              <line x1="59" y1="64" x2="201" y2="64" stroke="#94a3b8" strokeWidth="4.2" strokeLinecap="round" />
+              <HandNode cx={86} cy={64} color={leftColor} isLagging={isLeftBehind} />
+              <HandNode cx={174} cy={64} color={rightColor} isLagging={isRightBehind} />
+            </g>
+          </g>
+        );
+
+      case 'barbell_smith_row':
+        return (
+          <g>
+            {/* Forward-Hinged Athlete Silhouette */}
+            <circle cx="130" cy="26" r="9.5" fill="#1e293b" stroke="#cbd5e1" strokeWidth="1.8" />
+            <SplitTorso topY={38} botY={78} halfShoulderW={22} halfWaistW={15} leftColor={leftColor} rightColor={rightColor} highlightActive={highlightActive} />
+            {/* Bent-Over Legs Stance */}
+            <path d="M 120 78 L 114 106 M 140 78 L 146 106" stroke="#475569" strokeWidth="5.5" strokeLinecap="round" />
+            {/* Arms Pulling Horizontal Barbell Up Toward Lower Ribs */}
+            <path d="M 110 44 L 96 58 L 90 78" stroke={leftColor} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            <path d="M 150 44 L 164 58 L 170 78" stroke={rightColor} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            <g transform={`rotate(${beamTiltDeg.toFixed(1)} 130 78)`} style={{ transition: 'transform 150ms ease-out' }}>
+              <rect x="54" y="64" width="7" height="28" rx="2" fill="#64748b" />
+              <rect x="199" y="64" width="7" height="28" rx="2" fill="#64748b" />
+              <line x1="61" y1="78" x2="199" y2="78" stroke="#94a3b8" strokeWidth="4.2" strokeLinecap="round" />
+              <HandNode cx={90} cy={78} color={leftColor} isLagging={isLeftBehind} />
+              <HandNode cx={170} cy={78} color={rightColor} isLagging={isRightBehind} />
+            </g>
+          </g>
+        );
+
+      case 'pull_ups':
+        return (
+          <g>
+            {/* Fixed Pull-Up Uprights */}
+            <line x1="62" y1="16" x2="62" y2="108" stroke="#475569" strokeWidth="3" strokeLinecap="round" />
+            <line x1="198" y1="16" x2="198" y2="108" stroke="#475569" strokeWidth="3" strokeLinecap="round" />
+            {/* Head & Elevated Pulling Torso */}
+            <circle cx="130" cy="40" r="9.5" fill="#1e293b" stroke="#cbd5e1" strokeWidth="1.8" />
+            <SplitTorso topY={52} botY={100} halfShoulderW={21} halfWaistW={14} leftColor={leftColor} rightColor={rightColor} highlightActive={highlightActive} />
+            {/* Wide Grip Pulling Torso Upward */}
+            <path d="M 110 56 L 90 40 L 82 20" stroke={leftColor} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            <path d="M 150 56 L 170 40 L 178 20" stroke={rightColor} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            <g transform={`rotate(${beamTiltDeg.toFixed(1)} 130 20)`} style={{ transition: 'transform 150ms ease-out' }}>
+              <line x1="60" y1="20" x2="200" y2="20" stroke="#94a3b8" strokeWidth="4.8" strokeLinecap="round" />
+              <HandNode cx={82} cy={20} color={leftColor} isLagging={isLeftBehind} />
+              <HandNode cx={178} cy={20} color={rightColor} isLagging={isRightBehind} />
+            </g>
+          </g>
+        );
+
+      case 'barbell_deadlift':
+      default:
+        return (
+          <g>
+            {/* Head, Upright Torso & Lower-Body Stance */}
+            <circle cx="130" cy="22" r="9.5" fill="#1e293b" stroke="#cbd5e1" strokeWidth="1.8" />
+            <SplitTorso topY={34} botY={74} halfShoulderW={20} halfWaistW={14} leftColor={leftColor} rightColor={rightColor} highlightActive={highlightActive} />
+            <path d="M 121 74 L 118 106 M 139 74 L 142 106" stroke="#475569" strokeWidth="5.5" strokeLinecap="round" />
+            {/* Straight Hanging Arms to Low Barbell */}
+            <path d="M 110 38 L 103 62 L 96 86" stroke={leftColor} strokeWidth="5.8" strokeLinecap="round" fill="none" />
+            <path d="M 150 38 L 157 62 L 164 86" stroke={rightColor} strokeWidth="5.8" strokeLinecap="round" fill="none" />
+            <g transform={`rotate(${beamTiltDeg.toFixed(1)} 130 86)`} style={{ transition: 'transform 150ms ease-out' }}>
+              <rect x="56" y="66" width="9" height="40" rx="2.5" fill="#64748b" />
+              <rect x="195" y="66" width="9" height="40" rx="2.5" fill="#64748b" />
+              <line x1="65" y1="86" x2="195" y2="86" stroke="#94a3b8" strokeWidth="4.2" strokeLinecap="round" />
+              <HandNode cx={96} cy={86} color={leftColor} isLagging={isLeftBehind} />
+              <HandNode cx={164} cy={86} color={rightColor} isLagging={isRightBehind} />
+            </g>
+          </g>
+        );
+    }
+  };
 
   return (
     <section
       className="bento-card"
       style={{
         borderColor: isLeftBehind || isRightBehind
-          ? 'var(--accent-orange-border)'
+          ? 'var(--accent-rose-border)'
           : isBalanced
           ? 'var(--accent-green-border)'
           : 'var(--border-subtle)',
@@ -98,9 +475,10 @@ export function HumanBalanceAvatar({ store }: HumanBalanceAvatarProps) {
         </span>
       </div>
 
-      {/* Inline Human Back/Upper-Body SVG Avatar + Dynamic Bar + Wrist Ripples */}
+      {/* Dynamic Front/3-Quarter Exercise Pose + Equipment + Level Bubble SVG */}
       <svg
-        viewBox="0 0 340 164"
+        viewBox="0 0 260 145"
+        data-avatar-pose={exerciseId}
         style={{
           width: '100%',
           height: 'auto',
@@ -112,108 +490,44 @@ export function HumanBalanceAvatar({ store }: HumanBalanceAvatarProps) {
         role="img"
         aria-label={t.bilateralBalance}
       >
-        {/* Tilting Bar + Athlete Silhouette */}
-        <g
-          transform={`rotate(${beamTiltDeg.toFixed(1)} 170 42)`}
-          style={{ transition: 'transform 150ms ease-out' }}
-        >
-          {/* Exercise Bar */}
-          <line x1="68" y1="36" x2="272" y2="36" stroke="#94A3B8" strokeWidth="6" strokeLinecap="round" />
-          <rect x="64" y="29" width="10" height="14" rx="4" fill="#475569" />
-          <rect x="266" y="29" width="10" height="14" rx="4" fill="#475569" />
-        </g>
+        {renderPose(exerciseId)}
 
-        {/* Athlete Head */}
-        <circle cx="170" cy="62" r="13" fill="#1E293B" stroke="#CBD5E1" strokeWidth="2" />
-
-        {/* Left & Right Lat / Back Muscles */}
-        <path
-          d="M170 78 L138 82 L148 134 L170 134 Z"
-          fill={leftColor}
-          fillOpacity={isBalanced || isLeftBehind ? 0.82 : 0.35}
-          stroke={leftColor}
-          strokeWidth="1.5"
-        />
-        <path
-          d="M170 78 L202 82 L192 134 L170 134 Z"
-          fill={rightColor}
-          fillOpacity={isBalanced || isRightBehind ? 0.82 : 0.35}
-          stroke={rightColor}
-          strokeWidth="1.5"
-        />
-
-        {/* Left Arm & Glove */}
-        <g className={isLeftBehind ? 'svg-glove-pulse' : undefined}>
-          <path
-            d="M138 84 L112 66 L98 38"
-            stroke={leftColor}
-            strokeWidth="8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <circle cx="98" cy="38" r="8" fill={leftColor} stroke="#0F172A" strokeWidth="2" />
-          {isLeftBehind && (
-            <>
-              <circle cx="98" cy="38" r="15" stroke="#F59E0B" strokeWidth="1.8" strokeDasharray="4 3" fill="none" />
-              <circle cx="98" cy="38" r="22" stroke="#F43F5E" strokeWidth="1.4" strokeDasharray="3 4" fill="none" />
-            </>
-          )}
-        </g>
-
-        {/* Right Arm & Glove */}
-        <g className={isRightBehind ? 'svg-glove-pulse' : undefined}>
-          <path
-            d="M202 84 L228 66 L242 38"
-            stroke={rightColor}
-            strokeWidth="8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <circle cx="242" cy="38" r="8" fill={rightColor} stroke="#0F172A" strokeWidth="2" />
-          {isRightBehind && (
-            <>
-              <circle cx="242" cy="38" r="15" stroke="#F59E0B" strokeWidth="1.8" strokeDasharray="4 3" fill="none" />
-              <circle cx="242" cy="38" r="22" stroke="#F43F5E" strokeWidth="1.4" strokeDasharray="3 4" fill="none" />
-            </>
-          )}
-        </g>
-
-        {/* Left & Right Share Labels Inside SVG */}
-        <text x="22" y="106" fontSize="12" fontWeight="800" fill="#38BDF8" className="tabular">
+        {/* Left & Right Share Labels Flanking Figure */}
+        <text x="12" y="74" fontSize="11.5" fontWeight="800" fill="#38bdf8" className="tabular">
           {language === 'zh-Hant' ? `左 ${leftSharePct}%` : `L ${leftSharePct}%`}
         </text>
-        <text x="318" y="106" textAnchor="end" fontSize="12" fontWeight="800" fill="#FB923C" className="tabular">
+        <text x="248" y="74" textAnchor="end" fontSize="11.5" fontWeight="800" fill="#f97316" className="tabular">
           {language === 'zh-Hant' ? `右 ${rightSharePct}%` : `R ${rightSharePct}%`}
         </text>
 
         {/* Horizontal Level Bubble Track */}
         <rect
-          x="74"
-          y="140"
-          width="192"
-          height="14"
-          rx="7"
+          x="56"
+          y="124"
+          width="148"
+          height="12"
+          rx="6"
           fill="#0F172A"
           stroke="rgba(148, 163, 184, 0.25)"
         />
         {/* Emerald Center Sweet-Spot Window */}
         <rect
-          x="146"
-          y="140"
-          width="48"
-          height="14"
-          rx="7"
+          x="108"
+          y="124"
+          width="44"
+          height="12"
+          rx="6"
           fill="rgba(16, 185, 129, 0.2)"
-          stroke="#10B981"
+          stroke="#10b981"
           strokeWidth="1.2"
         />
-        <line x1="170" y1="138" x2="170" y2="156" stroke="rgba(248, 250, 252, 0.45)" strokeWidth="1.2" />
+        <line x1="130" y1="122" x2="130" y2="138" stroke="rgba(248, 250, 252, 0.45)" strokeWidth="1.2" />
         {/* Moving Level Bubble */}
         <circle
-          cx={170 + bubbleOffsetX}
-          cy="147"
-          r="5.5"
-          fill={isLeftBehind || isRightBehind ? '#F59E0B' : isBalanced ? '#10B981' : '#94A3B8'}
+          cx={130 + bubbleOffsetX}
+          cy="130"
+          r="5"
+          fill={isLeftBehind || isRightBehind ? '#f87171' : isBalanced ? '#10b981' : '#94A3B8'}
           style={{ transition: 'cx 150ms ease-out' }}
         />
       </svg>

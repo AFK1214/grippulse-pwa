@@ -197,6 +197,7 @@ export interface TranslationStrings {
   setStatusPaused: string;
   setStatusReady: string;
   avatarBalancedTitle: string;
+  avatarBalancedPushTitle: string;
   avatarBalancedSub: string;
   avatarLeftLagTitle: string;
   avatarRightLagTitle: string;
@@ -519,6 +520,7 @@ export const TRANSLATIONS: Record<Language, TranslationStrings> = {
     setStatusPaused: 'Paused',
     setStatusReady: 'Ready',
     avatarBalancedTitle: 'Balanced Pull — Keep Rhythm',
+    avatarBalancedPushTitle: 'Balanced Push — Keep Rhythm',
     avatarBalancedSub: 'Even bilateral output — no haptic cue needed',
     avatarLeftLagTitle: 'Left Side Lagging — Left Wrist Pulsing, Squeeze Left!',
     avatarRightLagTitle: 'Right Side Lagging — Right Wrist Pulsing, Squeeze Right!',
@@ -807,7 +809,8 @@ export const TRANSLATIONS: Record<Language, TranslationStrings> = {
     setStatusActive: '進行中',
     setStatusPaused: '已暫停',
     setStatusReady: '準備中',
-    avatarBalancedTitle: '雙側拉力平衡 · 保持節奏',
+    avatarBalancedTitle: '雙側拉力平衡・保持節奏',
+    avatarBalancedPushTitle: '雙側推力平衡・保持節奏',
     avatarBalancedSub: '兩手發力均勻，無需震動提示',
     avatarLeftLagTitle: '左側發力落後 — 左手腕已震動，請左手補力！',
     avatarRightLagTitle: '右側發力落後 — 右手腕已震動，請右手補力！',
