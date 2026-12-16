@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { BIOMECHANICS } from './ble/gattCodec';
 import { DetailedDataView } from './components/DetailedDataView';
 import type { DetailedSubTab } from './components/DetailedDataView';
+import { ExercisePresetModal } from './components/ExercisePresetModal';
 import { HardwareStatusDrawer } from './components/HardwareStatusDrawer';
 import {
   AlertTriangleIcon,
@@ -34,6 +35,7 @@ export default function App() {
 
   const [detailedTab, setDetailedTab] = useState<DetailedSubTab>('live');
   const [hardwareDrawerOpen, setHardwareDrawerOpen] = useState(false);
+  const [presetModalOpen, setPresetModalOpen] = useState(false);
 
   const t = TRANSLATIONS[language];
   const isStreaming = connectionStatus === 'BLE_LIVE' || connectionStatus === 'SIMULATOR';
@@ -237,17 +239,28 @@ export default function App() {
             {/* Active Responsive OLED Stage */}
             <main>
               {viewMode === 'simple' ? (
-                <SimpleVisualView store={store} />
+                <SimpleVisualView
+                  store={store}
+                  onOpenPresetModal={() => setPresetModalOpen(true)}
+                />
               ) : (
                 <DetailedDataView
                   store={store}
                   activeTab={detailedTab}
                   onTabChange={setDetailedTab}
+                  onOpenPresetModal={() => setPresetModalOpen(true)}
                 />
               )}
             </main>
           </div>
         </div>
+
+        {/* Interactive Exercise Preset Selector Modal */}
+        <ExercisePresetModal
+          store={store}
+          open={presetModalOpen}
+          onClose={() => setPresetModalOpen(false)}
+        />
 
         {/* Top Header Quick 3-Node Battery Drawer */}
         <HardwareStatusDrawer

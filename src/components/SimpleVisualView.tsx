@@ -15,6 +15,7 @@ import {
   BluetoothIcon,
   CableIcon,
   CheckCircleIcon,
+  ChevronDownIcon,
   CopyIcon,
   DumbbellIcon,
   ExternalLinkIcon,
@@ -22,6 +23,7 @@ import {
   FlameIcon,
   PauseIcon,
   PlayIcon,
+  ShieldCheckIcon,
   SquareIcon,
   TrophyIcon,
   ZapIcon,
@@ -29,6 +31,7 @@ import {
 
 interface SimpleVisualViewProps {
   store: WorkoutStore;
+  onOpenPresetModal: () => void;
 }
 
 function polarToCartesian(cx: number, cy: number, r: number, angleDeg: number) {
@@ -46,7 +49,7 @@ function describeOpenArc(cx: number, cy: number, r: number, startDeg: number, en
   return `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${r} ${r} 0 ${largeArc} 1 ${end.x.toFixed(2)} ${end.y.toFixed(2)}`;
 }
 
-export function SimpleVisualView({ store }: SimpleVisualViewProps) {
+export function SimpleVisualView({ store, onOpenPresetModal }: SimpleVisualViewProps) {
   const {
     language,
     bleSupport,
@@ -304,13 +307,20 @@ export function SimpleVisualView({ store }: SimpleVisualViewProps) {
         <div className="hero-cockpit-led" aria-hidden="true" />
 
         <div className="card-kicker-row">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+          <button
+            type="button"
+            className="exercise-preset-pill"
+            style={{ padding: '4px 10px 4px 5px', minHeight: '40px' }}
+            aria-label={t.changeExerciseAria}
+            onClick={onOpenPresetModal}
+          >
             <span className={`mode-chip ${isModeB ? 'mode-b' : 'mode-a'}`}>
               {isModeB ? <DumbbellIcon size={13} /> : <CableIcon size={13} />}
               <span>{isModeB ? t.modeBSmith : t.modeACable}</span>
             </span>
-            <span className="exercise-heading">{translateExercise(exerciseName, language)}</span>
-          </div>
+            <span className="exercise-pill-text">{translateExercise(exerciseName, language)}</span>
+            <ChevronDownIcon size={14} />
+          </button>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
             <span className="phase-pill">{phaseLabel}</span>
@@ -651,6 +661,26 @@ export function SimpleVisualView({ store }: SimpleVisualViewProps) {
             </div>
             <div className="coaching-sub">{balanceSub}</div>
           </div>
+
+          {isModeB && (
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '7px',
+                padding: '9px 12px',
+                borderRadius: '12px',
+                background: 'var(--accent-violet-soft)',
+                border: '1px solid var(--accent-violet-border)',
+                fontSize: '11.5px',
+                color: '#DDD6FE',
+                lineHeight: 1.45,
+              }}
+            >
+              <ShieldCheckIcon size={15} />
+              <span>{t.modeBNotice}</span>
+            </div>
+          )}
         </div>
 
         {/* Cockpit Action Dock (Sticky Bottom on Mobile, Clean Inline Footer on Desktop) */}

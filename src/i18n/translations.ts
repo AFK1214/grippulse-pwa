@@ -1,3 +1,4 @@
+import { EXERCISE_PRESETS } from '../data/exercisePresets';
 import type { Language } from '../types/telemetry';
 
 export interface TranslationStrings {
@@ -201,6 +202,17 @@ export interface TranslationStrings {
   pdfModalConfirm: string;
   cancel: string;
 
+  // Exercise Preset Selector
+  presetModalKicker: string;
+  presetModalTitle: string;
+  presetGroupModeA: string;
+  presetGroupModeB: string;
+  presetGroupModeASub: string;
+  presetGroupModeBSub: string;
+  primaryZonePrefix: string;
+  changeExerciseAria: string;
+  targetShort: string;
+
   // Settings Drawer
   drawerKicker: string;
   drawerTitle: string;
@@ -253,11 +265,9 @@ export interface TranslationStrings {
 }
 
 const EXERCISE_ZH_MAP: Record<string, string> = {
-  'Lat Pulldown': '高位下拉',
-  'Seated Cable Row': '坐姿划船',
-  'Cable Tricep Pushdown': '鋼索三頭下壓',
-  'Smith Bench Press': '史密斯臥推',
-  'Smith Shoulder Press': '史密斯肩推',
+  ...Object.fromEntries(EXERCISE_PRESETS.map((p) => [p.enName, p.zhName])),
+  'Cable Tricep Pushdown': '三頭肌繩索下壓',
+  'Smith Shoulder Press': '史密斯機肩推',
   'Smith Squat': '史密斯深蹲',
 };
 
@@ -391,7 +401,7 @@ export const TRANSLATIONS: Record<Language, TranslationStrings> = {
     brakeActiveBanner: 'ECCENTRIC BRAKE CUE ACTIVE',
     modeBTelemetryHeading: 'Mode B Pinless Telemetry',
     modeBNotice:
-      'Height, velocity, P_rel, and eccentric brake metrics are hidden in Mode B (glove IMUs omitted by design).',
+      'Mode B: No laser pin required — uses dual gloves only to measure L/R force and ASI %.',
     perRepForceHeading: 'Per-Rep Force',
     exportPdf: 'Export PDF',
     scoreLabel: 'Score',
@@ -483,6 +493,16 @@ export const TRANSLATIONS: Record<Language, TranslationStrings> = {
       'Includes 4-KPI summary, per-rep force bar chart, 4-week ASI trend chart, rep-by-rep table, and hardware snapshot.',
     pdfModalConfirm: 'Print / Save PDF',
     cancel: 'Cancel',
+
+    presetModalKicker: 'Exercise Preset',
+    presetModalTitle: 'Select Exercise Preset',
+    presetGroupModeA: 'Mode A (Pin-Loaded Cable Machines)',
+    presetGroupModeB: 'Mode B (Smith Machine / Free Weights)',
+    presetGroupModeASub: '3-Node Full Telemetry',
+    presetGroupModeBSub: '2-Node Gloves Only',
+    primaryZonePrefix: 'Primary',
+    changeExerciseAria: 'Change exercise preset',
+    targetShort: 'Target',
 
     drawerKicker: 'Settings & Telemetry Console',
     drawerTitle: 'Hardware, Sim & GATT',
@@ -641,7 +661,7 @@ export const TRANSLATIONS: Record<Language, TranslationStrings> = {
     brakeActiveBanner: '離心剎車警告觸發',
     modeBTelemetryHeading: '模式 B 無插銷遙測',
     modeBNotice:
-      '模式 B（史密斯機／槓鈴）因刻意省去手套 IMU 以免漂移並控制成本，故自動隱藏高度、速度、P_rel 與離心剎車指標。',
+      '模式 B：無需插入雷射插銷，僅使用雙手套量度左右力量與 ASI %',
     perRepForceHeading: '每下動作力量分析',
     exportPdf: '匯出 PDF',
     scoreLabel: '執行評分',
@@ -732,6 +752,16 @@ export const TRANSLATIONS: Record<Language, TranslationStrings> = {
       '報告將自動套用標準化檔名，包含 4 格 KPI 摘要、雙側力量柱狀圖、四週 ASI 趨勢圖與逐下動作數據表。',
     pdfModalConfirm: '立即匯出 PDF',
     cancel: '取消',
+
+    presetModalKicker: '訓練動作預設',
+    presetModalTitle: '選擇訓練動作',
+    presetGroupModeA: '模式 A（配重插銷器械）',
+    presetGroupModeB: '模式 B（史密斯機 / 自由重量）',
+    presetGroupModeASub: '三節點完整遙測',
+    presetGroupModeBSub: '雙手套模式（隱藏高度與速度）',
+    primaryZonePrefix: '主受力',
+    changeExerciseAria: '切換訓練動作預設',
+    targetShort: '目標',
 
     drawerKicker: '設定與遙測主控台',
     drawerTitle: '硬件、模擬與 GATT',

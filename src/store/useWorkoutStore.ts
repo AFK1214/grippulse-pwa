@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { detectBleSupport, GripPulseBleManager } from '../ble/bleManager';
 import { BIOMECHANICS } from '../ble/gattCodec';
+import {
+  EXERCISE_PRESETS,
+  findPresetById,
+  findPresetByName,
+} from '../data/exercisePresets';
 import type {
   BleSupportInfo,
   ConnectionStatus,
@@ -352,7 +357,11 @@ export function useWorkoutStore() {
   const [lastCrcErrorHex, setLastCrcErrorHex] = useState<string | null>(null);
   const [commandLogs, setCommandLogs] = useState<ControlCommandLog[]>([]);
 
-  // Pre-set configuration state
+  // Pre-set configuration & interactive preset state
+  const [selectedPresetId, setSelectedPresetId] = useState<string>('lat-pulldown');
+  const [presetModeOverride, setPresetModeOverride] = useState<HardwareMode | null>(null);
+  const [presetPdfOverrideActive, setPresetPdfOverrideActive] = useState<boolean>(false);
+  const [presetSelectedAtIso, setPresetSelectedAtIso] = useState<string>('');
   const [pulleyK, setPulleyKState] = useState<PulleyRatio>(1);
   const [bleAutoPause, setBleAutoPauseState] = useState<boolean>(true);
   const [tLeadSec, setTLeadSecState] = useState<number>(0.4);
@@ -363,6 +372,7 @@ export function useWorkoutStore() {
 
   // Simulator parameters
   const [simPreset, setSimPresetState] = useState<SimulatorPreset>('ASYM_RIGHT');
+  const lastModeASimPresetRef = useRef<SimulatorPreset>('ASYM_RIGHT');
   const [lowBatterySim, setLowBatterySimState] = useState<boolean>(false);
 
   // Workout history & active diagnostic set
@@ -486,12 +496,13 @@ export function useWorkoutStore() {
         day: '2-digit',
       });
 
+      const matchedPreset = findPresetByName(configRef.current.exerciseName);
       const resolvedExercise =
-        mode === 'B' && !configRef.current.exerciseName.toLowerCase().includes('smith')
+        matchedPreset && matchedPreset.mode === mode
+          ? matchedPreset.enName
+          : mode === 'B'
           ? 'Smith Bench Press'
-          : mode === 'A' && configRef.current.exerciseName.toLowerCase().includes('smith')
-          ? 'Lat Pulldown'
-          : configRef.current.exerciseName;
+          : 'Lat Pulldown';
 
       return {
         id: customId ?? `live-${now.getTime()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -590,6 +601,7 @@ export function useWorkoutStore() {
       });
 
       setWorkoutHistory((prev) => [summary, ...prev]);
+      setPresetPdfOverrideActive(false);
       setSelectedSetId(summary.id);
       setJustCompletedSetId(summary.id);
     },
@@ -909,14 +921,64 @@ export function useWorkoutStore() {
     };
   }, []);
 
-  // Derived active hardware mode (live frame wins; otherwise inferred from simulator preset)
-  const activeMode: HardwareMode =
-    latestFrame?.mode ?? (simPreset === 'MODE_B' ? 'B' : 'A');
+  const selectedPreset = useMemo(
+    () => findPresetById(selectedPresetId) ?? EXERCISE_PRESETS[0],
+    [selectedPresetId]
+  );
 
-  const selectedSet: SetSummary =
+  // Derived active hardware mode (preset override ensures instant Mode B adaptation)
+  const activeMode: HardwareMode =
+    connectionStatus === 'BLE_LIVE'
+      ? presetModeOverride === 'B'
+        ? 'B'
+        : latestFrame?.mode ?? presetModeOverride ?? 'A'
+      : presetModeOverride ?? latestFrame?.mode ?? (simPreset === 'MODE_B' ? 'B' : 'A');
+
+  const baseSelectedSet: SetSummary =
     workoutHistory.find((s) => s.id === selectedSetId) ??
     workoutHistory[0] ??
     createSeededHistory()[0];
+
+  const selectedSet: SetSummary = useMemo(() => {
+    if (!presetPdfOverrideActive) return baseSelectedSet;
+    const targetMode = selectedPreset.mode;
+    const previewReps =
+      targetMode === 'B'
+        ? baseSelectedSet.reps.map((r) => ({
+            ...r,
+            eccentricDurationSec: 0,
+            minVelStackMs: 0,
+            brakeCueTriggered: false,
+            peakPrelIndex: 0,
+          }))
+        : baseSelectedSet.reps;
+    return {
+      ...baseSelectedSet,
+      setNumber: workoutHistory.length + 1,
+      dateIso: presetSelectedAtIso || baseSelectedSet.dateIso,
+      exerciseName: selectedPreset.enName,
+      mode: targetMode,
+      pulleyK: targetMode === 'A' ? pulleyK : 1,
+      repTarget,
+      brakeCueCount: targetMode === 'B' ? 0 : baseSelectedSet.brakeCueCount,
+      brakeCueReps: targetMode === 'B' ? [] : baseSelectedSet.brakeCueReps,
+      peakPrelIndex: targetMode === 'B' ? 0 : baseSelectedSet.peakPrelIndex,
+      reps: previewReps,
+    };
+  }, [
+    baseSelectedSet,
+    presetPdfOverrideActive,
+    presetSelectedAtIso,
+    pulleyK,
+    repTarget,
+    selectedPreset,
+    workoutHistory.length,
+  ]);
+
+  const selectHistorySetId = useCallback((id: string) => {
+    setPresetPdfOverrideActive(false);
+    setSelectedSetId(id);
+  }, []);
 
   // Actions
   const connectBle = useCallback(async () => {
@@ -1012,18 +1074,84 @@ export function useWorkoutStore() {
     }, 200);
   }, []);
 
+  const selectExercisePreset = useCallback(
+    (presetId: string) => {
+      const preset = findPresetById(presetId);
+      if (!preset) return;
+
+      setSelectedPresetId(preset.id);
+      setExerciseName(preset.enName);
+      configRef.current.exerciseName = preset.enName;
+
+      setRepTargetState(preset.defaultReps);
+      configRef.current.repTarget = preset.defaultReps;
+      bleManagerRef.current?.updateSimConfig({ repTarget: preset.defaultReps });
+
+      setPresetModeOverride(preset.mode);
+      setPresetPdfOverrideActive(true);
+      setPresetSelectedAtIso(new Date().toISOString());
+
+      if (preset.mode === 'A') {
+        setPulleyKState(preset.defaultPulleyK);
+        configRef.current.pulleyK = preset.defaultPulleyK;
+        bleManagerRef.current?.updateSimConfig({ pulleyK: preset.defaultPulleyK });
+
+        if (configRef.current.simPreset === 'MODE_B') {
+          const restored = lastModeASimPresetRef.current;
+          setSimPresetState(restored);
+          configRef.current.simPreset = restored;
+          bleManagerRef.current?.updateSimConfig({ preset: restored });
+          bleManagerRef.current?.resetSimCycle();
+        }
+
+        if (connectionStatus === 'BLE_LIVE' || connectionStatus === 'SIMULATOR') {
+          void bleManagerRef.current?.sendCommand(
+            0xa2,
+            preset.defaultPulleyK,
+            preset.defaultReps,
+            `0xA2 Preset ${preset.enName} k=${preset.defaultPulleyK}`
+          );
+        }
+      } else {
+        if (configRef.current.simPreset !== 'MODE_B') {
+          lastModeASimPresetRef.current = configRef.current.simPreset;
+        }
+        setSimPresetState('MODE_B');
+        configRef.current.simPreset = 'MODE_B';
+        bleManagerRef.current?.updateSimConfig({ preset: 'MODE_B' });
+        bleManagerRef.current?.resetSimCycle();
+      }
+    },
+    [connectionStatus]
+  );
+
   const setSimPreset = useCallback((preset: SimulatorPreset) => {
     setSimPresetState(preset);
+    setPresetModeOverride(null);
     configRef.current.simPreset = preset;
     bleManagerRef.current?.updateSimConfig({ preset });
     bleManagerRef.current?.resetSimCycle();
 
+    const currentPreset = findPresetByName(configRef.current.exerciseName);
     if (preset === 'MODE_B') {
-      setExerciseName('Smith Bench Press');
-      configRef.current.exerciseName = 'Smith Bench Press';
-    } else if (configRef.current.exerciseName.toLowerCase().includes('smith')) {
-      setExerciseName('Lat Pulldown');
-      configRef.current.exerciseName = 'Lat Pulldown';
+      if (!currentPreset || currentPreset.mode !== 'B') {
+        setSelectedPresetId('smith-bench-press');
+        setExerciseName('Smith Bench Press');
+        configRef.current.exerciseName = 'Smith Bench Press';
+        setRepTargetState(10);
+        configRef.current.repTarget = 10;
+        bleManagerRef.current?.updateSimConfig({ repTarget: 10 });
+      }
+    } else {
+      lastModeASimPresetRef.current = preset;
+      if (!currentPreset || currentPreset.mode !== 'A') {
+        setSelectedPresetId('lat-pulldown');
+        setExerciseName('Lat Pulldown');
+        configRef.current.exerciseName = 'Lat Pulldown';
+        setRepTargetState(12);
+        configRef.current.repTarget = 12;
+        bleManagerRef.current?.updateSimConfig({ repTarget: 12 });
+      }
     }
   }, []);
 
@@ -1108,6 +1236,7 @@ export function useWorkoutStore() {
   const resetDemoHistory = useCallback(() => {
     const seeded = createSeededHistory();
     syncedReplayKeysRef.current.clear();
+    setPresetPdfOverrideActive(false);
     setWorkoutHistory(seeded);
     setSelectedSetId(seeded[0].id);
   }, []);
@@ -1137,13 +1266,15 @@ export function useWorkoutStore() {
     tLeadSec,
     repTarget,
     exerciseName,
+    selectedPreset,
+    primaryZone: selectedPreset.primaryZone,
     tareLocked,
     tareCountdownSec,
     simPreset,
     lowBatterySim,
     workoutHistory,
     selectedSet,
-    setSelectedSetId,
+    setSelectedSetId: selectHistorySetId,
     hudSnapshot,
     actions: {
       connectBle,
@@ -1155,6 +1286,7 @@ export function useWorkoutStore() {
       setTLeadSec,
       setRepTarget,
       updateExerciseName,
+      selectExercisePreset,
       triggerGripTare,
       setSimPreset,
       setLowBatterySim,

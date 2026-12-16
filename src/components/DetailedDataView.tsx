@@ -33,12 +33,14 @@ interface DetailedDataViewProps {
   store: WorkoutStore;
   activeTab: DetailedSubTab;
   onTabChange: (tab: DetailedSubTab) => void;
+  onOpenPresetModal: () => void;
 }
 
 export function DetailedDataView({
   store,
   activeTab,
   onTabChange,
+  onOpenPresetModal,
 }: DetailedDataViewProps) {
   const {
     language,
@@ -46,6 +48,7 @@ export function DetailedDataView({
     latestFrame,
     activeMode,
     pulleyK,
+    primaryZone,
     tLeadSec,
     repTarget,
     exerciseName,
@@ -82,9 +85,10 @@ export function DetailedDataView({
   const hapticRight =
     aboveDeadband && (latestFrame?.hapticRight || asiPct < -BIOMECHANICS.ASI_THRESHOLD_PCT);
 
-  const zoneAPullPct = isModeB
-    ? Math.round(24 + Math.min(10, totalF / 30))
-    : Math.round(74 + (hudSnapshot.currentPhase === 'CONCENTRIC' ? 6 : 0));
+  const zoneAPullPct =
+    primaryZone === 'A'
+      ? Math.round(74 + (hudSnapshot.currentPhase === 'CONCENTRIC' ? 6 : 0))
+      : Math.round(24 + Math.min(8, totalF / 35));
   const zoneBPushPct = 100 - zoneAPullPct;
 
   const effPulleyK = latestFrame?.pulleyK ?? pulleyK;
@@ -128,14 +132,24 @@ export function DetailedDataView({
       <section className="bento-card span-12 no-print" style={{ padding: '14px 18px', gap: '10px' }}>
         <div className="live-strip-row">
           <div className="live-strip-meta">
-            <span className={`mode-chip ${isModeB ? 'mode-b' : 'mode-a'}`}>
-              {isModeB ? <DumbbellIcon size={13} /> : <CableIcon size={13} />}
-              <span>{isModeB ? t.modeBPinless : `${t.modeAPinlessNo} · k=${effPulleyK}`}</span>
-            </span>
-            <span className="tabular" style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)' }}>
-              {translateExercise(exerciseName, language)} · {hudSnapshot.repsCompleted}/
-              {repTarget > 0 ? repTarget : t.openSetLabel} {t.repsUnit}
-            </span>
+            <button
+              type="button"
+              className="exercise-preset-pill"
+              aria-label={t.changeExerciseAria}
+              title={t.changeExerciseAria}
+              onClick={onOpenPresetModal}
+            >
+              <span className={`mode-chip ${isModeB ? 'mode-b' : 'mode-a'}`}>
+                {isModeB ? <DumbbellIcon size={13} /> : <CableIcon size={13} />}
+                <span>{isModeB ? t.modeBPinless : `${t.modeAPinlessNo} · k=${effPulleyK}`}</span>
+              </span>
+              <span className="exercise-pill-sep" aria-hidden="true">|</span>
+              <span className="exercise-pill-text tabular">
+                {translateExercise(exerciseName, language)} · {hudSnapshot.repsCompleted}/
+                {repTarget > 0 ? repTarget : t.openSetLabel} {t.repsUnit}
+              </span>
+              <ChevronDownIcon size={15} />
+            </button>
             {hudSnapshot.setActive && (
               <span className="phase-pill mono" style={{ color: '#7DD3FC' }}>
                 {formatSetTimer(hudSnapshot.tutSec)}
@@ -227,10 +241,10 @@ export function DetailedDataView({
       {activeTab === 'live' && (
         <>
           <section className={`bento-card ${isModeB ? 'span-12' : 'span-7'}`}>
-            <div className="card-kicker-row">
+            <div className="card-kicker-row" style={{ flexWrap: 'wrap' }}>
               <span className="card-kicker">{t.bilateralForceHeading}</span>
-              <span className={`mode-chip ${isModeB ? 'mode-b' : 'mode-a'}`}>
-                {isModeB ? t.glovesOnly : `k=${effPulleyK}`}
+              <span className={`zone-hint-pill ${primaryZone === 'A' ? 'zone-a' : 'zone-b'}`}>
+                {t.primaryZonePrefix}: {primaryZone === 'A' ? t.zoneAPull : t.zoneBPush}
               </span>
             </div>
 

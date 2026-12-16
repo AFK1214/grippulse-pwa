@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { BIOMECHANICS } from '../ble/gattCodec';
-import { translateExercise, TRANSLATIONS } from '../i18n/translations';
+import { MODE_A_PRESETS, MODE_B_PRESETS } from '../data/exercisePresets';
+import { TRANSLATIONS } from '../i18n/translations';
 import type { WorkoutStore } from '../store/useWorkoutStore';
 import type { Language, PulleyRatio, SimulatorPreset } from '../types/telemetry';
 import {
@@ -37,7 +38,7 @@ export function SettingsDrawer({ store }: SettingsDrawerProps) {
     bleAutoPause,
     tLeadSec,
     repTarget,
-    exerciseName,
+    selectedPreset,
     tareLocked,
     tareCountdownSec,
     simPreset,
@@ -120,10 +121,6 @@ export function SettingsDrawer({ store }: SettingsDrawerProps) {
     { value: 'ECCENTRIC_DROP', label: t.presetEccDrop },
     { value: 'MODE_B', label: t.presetModeB },
   ];
-
-  const exerciseOptions = isModeB
-    ? ['Smith Bench Press', 'Smith Shoulder Press', 'Smith Squat']
-    : ['Lat Pulldown', 'Seated Cable Row', 'Cable Tricep Pushdown'];
 
   const adaptiveHeightMm = Math.max(
     BIOMECHANICS.BRAKE_MIN_HEIGHT_MM,
@@ -364,14 +361,23 @@ export function SettingsDrawer({ store }: SettingsDrawerProps) {
               <select
                 id={exerciseId}
                 className="select-dark"
-                value={exerciseOptions.includes(exerciseName) ? exerciseName : exerciseOptions[0]}
-                onChange={(e) => actions.updateExerciseName(e.target.value)}
+                value={selectedPreset.id}
+                onChange={(e) => actions.selectExercisePreset(e.target.value)}
               >
-                {exerciseOptions.map((opt) => (
-                  <option key={opt} value={opt}>
-                    {translateExercise(opt, language)}
-                  </option>
-                ))}
+                <optgroup label={t.presetGroupModeA}>
+                  {MODE_A_PRESETS.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {language === 'zh-Hant' ? `${p.zhName} (k=${p.defaultPulleyK})` : `${p.enName} (k=${p.defaultPulleyK})`}
+                    </option>
+                  ))}
+                </optgroup>
+                <optgroup label={t.presetGroupModeB}>
+                  {MODE_B_PRESETS.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {language === 'zh-Hant' ? p.zhName : p.enName}
+                    </option>
+                  ))}
+                </optgroup>
               </select>
             </div>
 
