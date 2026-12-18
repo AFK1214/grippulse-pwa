@@ -1,4 +1,4 @@
-import { lazy, Suspense, useId, useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { BIOMECHANICS } from '../ble/gattCodec';
 import {
   formatShortDate,
@@ -11,18 +11,13 @@ import { AsiTrendChart } from './AsiTrendChart';
 import { FileTextIcon, FlameIcon, HelpCircleIcon } from './Icons';
 import { RepForceChart } from './RepForceChart';
 
-const PdfExportModal = lazy(() =>
-  import('./PdfExportModal').then((m) => ({ default: m.PdfExportModal }))
-);
-
 interface AnalyticsTabProps {
   store: WorkoutStore;
+  onOpenPdfModal: (presetSetId?: string) => void;
 }
 
-export function AnalyticsTab({ store }: AnalyticsTabProps) {
+export function AnalyticsTab({ store, onOpenPdfModal }: AnalyticsTabProps) {
   const { language, workoutHistory, selectedSet, setSelectedSetId } = store;
-  const [pdfModalOpen, setPdfModalOpen] = useState(false);
-  const [pdfModalEverOpened, setPdfModalEverOpened] = useState(false);
   const [showRepHelp, setShowRepHelp] = useState(false);
   const [showTrendHelp, setShowTrendHelp] = useState(false);
   const repHelpId = useId();
@@ -159,10 +154,7 @@ export function AnalyticsTab({ store }: AnalyticsTabProps) {
             type="button"
             className="btn btn-connect btn-sm"
             title={`${t.pdfFilenameLabel}: ${pdfFilenamePreview}.pdf`}
-            onClick={() => {
-              setPdfModalEverOpened(true);
-              setPdfModalOpen(true);
-            }}
+            onClick={() => onOpenPdfModal(selectedSet.id)}
           >
             <FileTextIcon size={15} />
             <span>{t.exportPdf}</span>
@@ -386,12 +378,6 @@ export function AnalyticsTab({ store }: AnalyticsTabProps) {
           ))}
         </div>
       </section>
-
-      {pdfModalEverOpened && (
-        <Suspense fallback={null}>
-          <PdfExportModal store={store} open={pdfModalOpen} onClose={() => setPdfModalOpen(false)} />
-        </Suspense>
-      )}
     </div>
   );
 }

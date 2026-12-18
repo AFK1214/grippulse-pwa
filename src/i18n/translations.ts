@@ -357,12 +357,64 @@ export interface TranslationStrings {
   decreaseRepsAria: string;
   increaseRepsAria: string;
   restCountdownLabel: string;
+  restMinus15: string;
   restPlus15: string;
   restSkip: string;
   restDoneMsg: string;
   restDismiss: string;
+  restCustomBtn: string;
+  restMinutesLabel: string;
+  restSecondsLabel: string;
+  restMinUnit: string;
+  restSecUnit: string;
+  restOffShort: string;
+  restRangeHint: string;
+  planCardHeading: string;
   roundCompleteBadge: string;
   startNewRound: string;
+  wheelSwipeHint: string;
+  restQuickLabel: string;
+  restMaxLockedNote: string;
+
+  // Flexible PDF Period & Exercise Filter
+  pdfRangeLabel: string;
+  pdfRangeSingleSet: string;
+  pdfRange1Day: string;
+  pdfRange1Week: string;
+  pdfRange1Month: string;
+  pdfAnchorDateLabel: string;
+  pdfJumpLatestDate: string;
+  pdfExerciseScopeLabel: string;
+  pdfScopeAll: string;
+  pdfScopeSingle: string;
+  pdfScopeMulti: string;
+  pdfSelectAllExercises: string;
+  pdfClearExercises: string;
+  pdfMatchedSummaryPrefix: string;
+  pdfExercisesUnit: string;
+  pdfNoMatchedSets: string;
+  pdfPeriod1DayTitle: string;
+  pdfPeriod1WeekTitle: string;
+  pdfPeriod1MonthTitle: string;
+  pdfAllExercisesLabel: string;
+  pdfExerciseSeriesLabel: string;
+  pdfKpiAvgScore: string;
+  pdfKpiPeriodAsi: string;
+  pdfKpiTotalVolume: string;
+  pdfKpiBalancedSets: string;
+  pdfChartByExercise: string;
+  pdfChartBySet: string;
+  pdfChartPeriodTrend: string;
+  pdfExerciseBreakdownTitle: string;
+  pdfSessionLogTitle: string;
+  pdfColDate: string;
+  pdfColExercise: string;
+  pdfColMode: string;
+  pdfColSets: string;
+  pdfColTotalReps: string;
+  pdfColAvgLR: string;
+  pdfColScore: string;
+  pdfColSync: string;
 }
 
 const EXERCISE_ZH_MAP: Record<string, string> = {
@@ -755,12 +807,64 @@ export const TRANSLATIONS: Record<Language, TranslationStrings> = {
     decreaseRepsAria: 'Decrease target reps',
     increaseRepsAria: 'Increase target reps',
     restCountdownLabel: 'Resting',
+    restMinus15: '-15s',
     restPlus15: '+15s',
     restSkip: 'Skip',
     restDoneMsg: 'Rest complete — ready for next set!',
     restDismiss: 'OK',
+    restCustomBtn: 'Custom',
+    restMinutesLabel: 'Minutes (0–10)',
+    restSecondsLabel: 'Seconds (0–59)',
+    restMinUnit: 'min',
+    restSecUnit: 'sec',
+    restOffShort: 'Off',
+    restRangeHint: 'Range: 0:00 (Off) – 10:00 max',
+    planCardHeading: 'Set, Rep & Rest Plan',
     roundCompleteBadge: 'Round complete!',
     startNewRound: 'Start New Round',
+    wheelSwipeHint: 'Swipe or tap',
+    restQuickLabel: 'Quick',
+    restMaxLockedNote: 'Max 10:00',
+
+    pdfRangeLabel: 'Report Period',
+    pdfRangeSingleSet: '1 Set',
+    pdfRange1Day: '1 Day',
+    pdfRange1Week: '1 Week',
+    pdfRange1Month: '1 Month',
+    pdfAnchorDateLabel: 'End Date',
+    pdfJumpLatestDate: 'Latest Workout Date',
+    pdfExerciseScopeLabel: 'Exercise Filter',
+    pdfScopeAll: 'All',
+    pdfScopeSingle: 'Single',
+    pdfScopeMulti: 'Series',
+    pdfSelectAllExercises: 'Select All',
+    pdfClearExercises: 'Clear',
+    pdfMatchedSummaryPrefix: 'Included',
+    pdfExercisesUnit: 'exercises',
+    pdfNoMatchedSets:
+      'No workout sets match this period and exercise selection. Pick another date or exercise.',
+    pdfPeriod1DayTitle: 'Daily Workout Diagnostic Report (1 Day)',
+    pdfPeriod1WeekTitle: 'Weekly Workout Diagnostic Report (7 Days)',
+    pdfPeriod1MonthTitle: 'Monthly Workout Diagnostic Report (30 Days)',
+    pdfAllExercisesLabel: 'All Exercises',
+    pdfExerciseSeriesLabel: 'Selected Series',
+    pdfKpiAvgScore: 'Avg Execution Score',
+    pdfKpiPeriodAsi: 'Period Avg ASI',
+    pdfKpiTotalVolume: 'Total Volume',
+    pdfKpiBalancedSets: 'Balanced Sets',
+    pdfChartByExercise: 'Avg L/R Force by Exercise (N)',
+    pdfChartBySet: 'Avg L/R Force by Set (N)',
+    pdfChartPeriodTrend: 'Period Bilateral ASI % Trend',
+    pdfExerciseBreakdownTitle: 'Exercise Series Summary',
+    pdfSessionLogTitle: 'Matched Workout Sets Log',
+    pdfColDate: 'Date',
+    pdfColExercise: 'Exercise',
+    pdfColMode: 'Mode',
+    pdfColSets: 'Sets',
+    pdfColTotalReps: 'Reps',
+    pdfColAvgLR: 'Avg L / R (N)',
+    pdfColScore: 'Score',
+    pdfColSync: 'Sync',
   },
   'zh-Hant': {
     appName: 'GripPulse',
@@ -1120,11 +1224,62 @@ export const TRANSLATIONS: Record<Language, TranslationStrings> = {
     decreaseRepsAria: '減少目標次數',
     increaseRepsAria: '增加目標次數',
     restCountdownLabel: '組間休息',
+    restMinus15: '-15秒',
     restPlus15: '+15秒',
     restSkip: '跳過',
     restDoneMsg: '休息結束 — 可以開始下一組！',
     restDismiss: '知道了',
+    restCustomBtn: '自訂',
+    restMinutesLabel: '分鐘 (0–10)',
+    restSecondsLabel: '秒數 (0–59)',
+    restMinUnit: '分',
+    restSecUnit: '秒',
+    restOffShort: '關閉',
+    restRangeHint: '範圍：0:00（關閉）– 最長 10:00',
+    planCardHeading: '訓練目標與組間休息',
     roundCompleteBadge: '本輪目標組數已完成！',
     startNewRound: '開始新一輪',
+    wheelSwipeHint: '滑動或點選',
+    restQuickLabel: '快速',
+    restMaxLockedNote: '已達 10:00 上限',
+
+    pdfRangeLabel: '報告時間範圍',
+    pdfRangeSingleSet: '單組',
+    pdfRange1Day: '一日',
+    pdfRange1Week: '一週',
+    pdfRange1Month: '一個月',
+    pdfAnchorDateLabel: '截止日期',
+    pdfJumpLatestDate: '跳至最近訓練日',
+    pdfExerciseScopeLabel: '動作篩選範圍',
+    pdfScopeAll: '全部動作',
+    pdfScopeSingle: '單一動作',
+    pdfScopeMulti: '自選系列',
+    pdfSelectAllExercises: '全選',
+    pdfClearExercises: '清除',
+    pdfMatchedSummaryPrefix: '將匯出',
+    pdfExercisesUnit: '項動作',
+    pdfNoMatchedSets: '此時間範圍與動作條件內未找到訓練紀錄，請調整日期或動作。',
+    pdfPeriod1DayTitle: 'GripPulse 一日訓練診斷報告',
+    pdfPeriod1WeekTitle: 'GripPulse 一週訓練診斷報告（7 日）',
+    pdfPeriod1MonthTitle: 'GripPulse 一個月訓練診斷報告（30 日）',
+    pdfAllExercisesLabel: '全部動作',
+    pdfExerciseSeriesLabel: '自選動作系列',
+    pdfKpiAvgScore: '平均執行評分',
+    pdfKpiPeriodAsi: '期間平均 ASI',
+    pdfKpiTotalVolume: '總訓練量',
+    pdfKpiBalancedSets: '平衡合格組數',
+    pdfChartByExercise: '各動作平均左右力量 (N)',
+    pdfChartBySet: '各組平均左右力量 (N)',
+    pdfChartPeriodTrend: '期間雙側 ASI % 走勢',
+    pdfExerciseBreakdownTitle: '動作系列彙總表',
+    pdfSessionLogTitle: '期間符合條件之訓練明細',
+    pdfColDate: '日期',
+    pdfColExercise: '訓練動作',
+    pdfColMode: '模式',
+    pdfColSets: '組數',
+    pdfColTotalReps: '總下數',
+    pdfColAvgLR: '平均 左/右 (N)',
+    pdfColScore: '評分',
+    pdfColSync: '同步來源',
   },
 };

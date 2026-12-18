@@ -8,19 +8,33 @@ interface HumanBalanceAvatarProps {
   store: WorkoutStore;
 }
 
+function rotatePoint(x: number, y: number, cx: number, cy: number, deg: number) {
+  const rad = (deg * Math.PI) / 180;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+  const dx = x - cx;
+  const dy = y - cy;
+  return {
+    x: cx + dx * cos - dy * sin,
+    y: cy + dx * sin + dy * cos,
+  };
+}
+
 function HandNode({
   cx,
   cy,
   color,
   isLagging,
+  side,
 }: {
   cx: number;
   cy: number;
   color: string;
   isLagging: boolean;
+  side?: 'left' | 'right';
 }) {
   return (
-    <g className={isLagging ? 'svg-glove-pulse' : undefined}>
+    <g className={isLagging ? 'svg-glove-pulse' : undefined} data-hand-node={side}>
       <circle cx={cx} cy={cy} r="10.5" fill={color} fillOpacity="0.22" />
       <circle
         cx={cx}
@@ -131,6 +145,8 @@ export function HumanBalanceAvatar({ store }: HumanBalanceAvatarProps) {
   const beamTiltDeg = aboveDeadband
     ? Math.max(-8, Math.min(8, (asiPct / 22) * 8))
     : 0;
+  const bias = aboveDeadband ? Math.max(-1, Math.min(1, asiPct / 22)) : 0;
+  const effortRatio = aboveDeadband ? Math.max(0, Math.min(1, totalF / 260)) : 0;
   const bubbleOffsetX = aboveDeadband
     ? Math.max(-46, Math.min(46, (asiPct / 22) * 46))
     : 0;
@@ -303,52 +319,129 @@ export function HumanBalanceAvatar({ store }: HumanBalanceAvatarProps) {
           </g>
         );
 
-      case 'smith_bench_press':
+      case 'smith_bench_press': {
+        const bodyShiftX = bias * 5;
+        const bodyTiltDeg = -bias * 6;
+        const handShiftX = bias * 3;
+        const barY = 64;
+        const leftHandX = 86 + handShiftX;
+        const rightHandX = 174 + handShiftX;
+        const lShBase = rotatePoint(111, 49, 130, 66, bodyTiltDeg);
+        const rShBase = rotatePoint(149, 49, 130, 66, bodyTiltDeg);
+        const lSh = { x: lShBase.x + bodyShiftX, y: lShBase.y };
+        const rSh = { x: rShBase.x + bodyShiftX, y: rShBase.y };
+        const lElb = { x: (lSh.x + leftHandX) / 2 - 4, y: (lSh.y + barY) / 2 - 1 + bias * 3 };
+        const rElb = { x: (rSh.x + rightHandX) / 2 + 4, y: (rSh.y + barY) / 2 - 1 - bias * 3 };
+
         return (
           <g>
-            {/* Vertical Smith Guide Rails + Linear Bearings */}
+            {/* Fixed Vertical Smith Guide Rails + Bench Silhouette */}
             <line x1="56" y1="12" x2="56" y2="108" stroke="#475569" strokeWidth="3" strokeLinecap="round" />
             <line x1="204" y1="12" x2="204" y2="108" stroke="#475569" strokeWidth="3" strokeLinecap="round" />
-            {/* Bench Silhouette */}
             <rect x="114" y="42" width="32" height="62" rx="6" fill="#0f172a" stroke="#334155" strokeWidth="1.5" />
-            {/* Head & Torso */}
-            <circle cx="130" cy="30" r="9.5" fill="#1e293b" stroke="#cbd5e1" strokeWidth="1.8" />
-            <SplitTorso topY={44} botY={96} halfShoulderW={20} halfWaistW={14} leftColor={leftColor} rightColor={rightColor} highlightActive={highlightActive} />
-            {/* Pressing Arms */}
-            <path d="M 111 49 L 94 56 L 86 64" stroke={leftColor} strokeWidth="6" strokeLinecap="round" fill="none" />
-            <path d="M 149 49 L 166 56 L 174 64" stroke={rightColor} strokeWidth="6" strokeLinecap="round" fill="none" />
-            {/* Guided Horizontal Barbell Across Chest */}
-            <g transform={`rotate(${beamTiltDeg.toFixed(1)} 130 64)`} style={{ transition: 'transform 150ms ease-out' }}>
+            {/* Moving Athlete Body on Bench */}
+            <g
+              data-avatar-body="smith_bench_press"
+              transform={`translate(${bodyShiftX.toFixed(1)}, 0) rotate(${bodyTiltDeg.toFixed(1)} 130 66)`}
+              style={{ transition: 'transform 150ms ease-out' }}
+            >
+              <circle cx="130" cy="30" r="9.5" fill="#1e293b" stroke="#cbd5e1" strokeWidth="1.8" />
+              <SplitTorso topY={44} botY={96} halfShoulderW={20} halfWaistW={14} leftColor={leftColor} rightColor={rightColor} highlightActive={highlightActive} />
+            </g>
+            {/* Articulated Pressing Arms Connected to Tilted Shoulders */}
+            <path
+              d={`M ${lSh.x.toFixed(1)} ${lSh.y.toFixed(1)} L ${lElb.x.toFixed(1)} ${lElb.y.toFixed(1)} L ${leftHandX.toFixed(1)} ${barY}`}
+              stroke={leftColor}
+              strokeWidth="6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              fill="none"
+            />
+            <path
+              d={`M ${rSh.x.toFixed(1)} ${rSh.y.toFixed(1)} L ${rElb.x.toFixed(1)} ${rElb.y.toFixed(1)} L ${rightHandX.toFixed(1)} ${barY}`}
+              stroke={rightColor}
+              strokeWidth="6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              fill="none"
+            />
+            {/* Strictly Horizontal Rail-Guided Barbell (0° rotation) */}
+            <g data-fixed-equipment="smith_bench_press">
               <rect x="51" y="57" width="10" height="14" rx="2" fill="#64748b" />
               <rect x="199" y="57" width="10" height="14" rx="2" fill="#64748b" />
-              <line x1="56" y1="64" x2="204" y2="64" stroke="#94a3b8" strokeWidth="4.2" strokeLinecap="round" />
-              <HandNode cx={86} cy={64} color={leftColor} isLagging={isLeftBehind} />
-              <HandNode cx={174} cy={64} color={rightColor} isLagging={isRightBehind} />
+              <line data-fixed-bar="smith_bench_press" x1="56" y1="64" x2="204" y2="64" stroke="#94a3b8" strokeWidth="4.2" strokeLinecap="round" />
             </g>
+            <HandNode cx={leftHandX} cy={barY} color={leftColor} isLagging={isLeftBehind} side="left" />
+            <HandNode cx={rightHandX} cy={barY} color={rightColor} isLagging={isRightBehind} side="right" />
           </g>
         );
+      }
 
-      case 'smith_overhead_press':
+      case 'smith_overhead_press': {
+        const barY = 35 - effortRatio * 7;
+        const bodyShiftX = bias * 5.5;
+        const bodyTiltDeg = -bias * 6.5;
+        const handShiftX = bias * 3;
+        const leftHandX = 88 + handShiftX;
+        const rightHandX = 172 + handShiftX;
+        const lShBase = rotatePoint(110, 66, 130, 80, bodyTiltDeg);
+        const rShBase = rotatePoint(150, 66, 130, 80, bodyTiltDeg);
+        const lSh = { x: lShBase.x + bodyShiftX, y: lShBase.y };
+        const rSh = { x: rShBase.x + bodyShiftX, y: rShBase.y };
+        const lElb = { x: (lSh.x + leftHandX) / 2 - 7, y: (lSh.y + barY) / 2 + 4 + bias * 2.5 };
+        const rElb = { x: (rSh.x + rightHandX) / 2 + 7, y: (rSh.y + barY) / 2 + 4 - bias * 2.5 };
+
         return (
           <g>
-            {/* Vertical Smith Guide Rails */}
+            {/* Fixed Vertical Smith Guide Rails */}
             <line x1="56" y1="12" x2="56" y2="108" stroke="#475569" strokeWidth="3" strokeLinecap="round" />
             <line x1="204" y1="12" x2="204" y2="108" stroke="#475569" strokeWidth="3" strokeLinecap="round" />
-            {/* Head & Seated/Standing Torso */}
-            <circle cx="130" cy="48" r="9.5" fill="#1e293b" stroke="#cbd5e1" strokeWidth="1.8" />
-            <SplitTorso topY={60} botY={106} halfShoulderW={21} halfWaistW={14} leftColor={leftColor} rightColor={rightColor} highlightActive={highlightActive} />
-            {/* Arms Pressing Barbell Upward */}
-            <path d="M 110 64 L 92 52 L 88 32" stroke={leftColor} strokeWidth="6" strokeLinecap="round" fill="none" />
-            <path d="M 150 64 L 168 52 L 172 32" stroke={rightColor} strokeWidth="6" strokeLinecap="round" fill="none" />
-            <g transform={`rotate(${beamTiltDeg.toFixed(1)} 130 32)`} style={{ transition: 'transform 150ms ease-out' }}>
-              <rect x="51" y="25" width="10" height="14" rx="2" fill="#64748b" />
-              <rect x="199" y="25" width="10" height="14" rx="2" fill="#64748b" />
-              <line x1="56" y1="32" x2="204" y2="32" stroke="#94a3b8" strokeWidth="4.2" strokeLinecap="round" />
-              <HandNode cx={88} cy={32} color={leftColor} isLagging={isLeftBehind} />
-              <HandNode cx={172} cy={32} color={rightColor} isLagging={isRightBehind} />
+            {/* Moving Athlete Body */}
+            <g
+              data-avatar-body="smith_overhead_press"
+              transform={`translate(${bodyShiftX.toFixed(1)}, 0) rotate(${bodyTiltDeg.toFixed(1)} 130 80)`}
+              style={{ transition: 'transform 150ms ease-out' }}
+            >
+              <circle cx="130" cy="50" r="9.5" fill="#1e293b" stroke="#cbd5e1" strokeWidth="1.8" />
+              <SplitTorso topY={62} botY={106} halfShoulderW={21} halfWaistW={14} leftColor={leftColor} rightColor={rightColor} highlightActive={highlightActive} />
             </g>
+            {/* Articulated Arms Pressing Barbell Vertically */}
+            <path
+              d={`M ${lSh.x.toFixed(1)} ${lSh.y.toFixed(1)} L ${lElb.x.toFixed(1)} ${lElb.y.toFixed(1)} L ${leftHandX.toFixed(1)} ${barY.toFixed(1)}`}
+              stroke={leftColor}
+              strokeWidth="6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              fill="none"
+            />
+            <path
+              d={`M ${rSh.x.toFixed(1)} ${rSh.y.toFixed(1)} L ${rElb.x.toFixed(1)} ${rElb.y.toFixed(1)} L ${rightHandX.toFixed(1)} ${barY.toFixed(1)}`}
+              stroke={rightColor}
+              strokeWidth="6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              fill="none"
+            />
+            {/* Strictly Horizontal Rail-Guided Barbell (vertical rail slide only, 0° rotation) */}
+            <g data-fixed-equipment="smith_overhead_press">
+              <rect x="51" y={Number((barY - 7).toFixed(1))} width="10" height="14" rx="2" fill="#64748b" />
+              <rect x="199" y={Number((barY - 7).toFixed(1))} width="10" height="14" rx="2" fill="#64748b" />
+              <line
+                data-fixed-bar="smith_overhead_press"
+                x1="56"
+                y1={Number(barY.toFixed(1))}
+                x2="204"
+                y2={Number(barY.toFixed(1))}
+                stroke="#94a3b8"
+                strokeWidth="4.2"
+                strokeLinecap="round"
+              />
+            </g>
+            <HandNode cx={leftHandX} cy={barY} color={leftColor} isLagging={isLeftBehind} side="left" />
+            <HandNode cx={rightHandX} cy={barY} color={rightColor} isLagging={isRightBehind} side="right" />
           </g>
         );
+      }
 
       case 'barbell_bench_press':
         return (
@@ -394,25 +487,66 @@ export function HumanBalanceAvatar({ store }: HumanBalanceAvatarProps) {
           </g>
         );
 
-      case 'pull_ups':
+      case 'pull_ups': {
+        const barY = 20;
+        const bodyShiftX = bias * 6;
+        const bodyLiftY = -effortRatio * 8;
+        const bodyTiltDeg = -bias * 7;
+        const handShiftX = bias * 3;
+        const leftHandX = 82 + handShiftX;
+        const rightHandX = 178 + handShiftX;
+        const lShBase = rotatePoint(110, 60, 130, 68, bodyTiltDeg);
+        const rShBase = rotatePoint(150, 60, 130, 68, bodyTiltDeg);
+        const lSh = { x: lShBase.x + bodyShiftX, y: lShBase.y + bodyLiftY };
+        const rSh = { x: rShBase.x + bodyShiftX, y: rShBase.y + bodyLiftY };
+        const lElb = {
+          x: (lSh.x + leftHandX) / 2 - 7 - effortRatio * 3,
+          y: (lSh.y + barY) / 2 + 3 + bias * 2.5,
+        };
+        const rElb = {
+          x: (rSh.x + rightHandX) / 2 + 7 + effortRatio * 3,
+          y: (rSh.y + barY) / 2 + 3 - bias * 2.5,
+        };
+
         return (
           <g>
-            {/* Fixed Pull-Up Uprights */}
-            <line x1="62" y1="16" x2="62" y2="108" stroke="#475569" strokeWidth="3" strokeLinecap="round" />
-            <line x1="198" y1="16" x2="198" y2="108" stroke="#475569" strokeWidth="3" strokeLinecap="round" />
-            {/* Head & Elevated Pulling Torso */}
-            <circle cx="130" cy="40" r="9.5" fill="#1e293b" stroke="#cbd5e1" strokeWidth="1.8" />
-            <SplitTorso topY={52} botY={100} halfShoulderW={21} halfWaistW={14} leftColor={leftColor} rightColor={rightColor} highlightActive={highlightActive} />
-            {/* Wide Grip Pulling Torso Upward */}
-            <path d="M 110 56 L 90 40 L 82 20" stroke={leftColor} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-            <path d="M 150 56 L 170 40 L 178 20" stroke={rightColor} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-            <g transform={`rotate(${beamTiltDeg.toFixed(1)} 130 20)`} style={{ transition: 'transform 150ms ease-out' }}>
-              <line x1="60" y1="20" x2="200" y2="20" stroke="#94a3b8" strokeWidth="4.8" strokeLinecap="round" />
-              <HandNode cx={82} cy={20} color={leftColor} isLagging={isLeftBehind} />
-              <HandNode cx={178} cy={20} color={rightColor} isLagging={isRightBehind} />
+            {/* Stationary Pull-Up Frame & Fixed Horizontal Iron Bar */}
+            <g data-fixed-equipment="pull_ups">
+              <line x1="62" y1="16" x2="62" y2="108" stroke="#475569" strokeWidth="3" strokeLinecap="round" />
+              <line x1="198" y1="16" x2="198" y2="108" stroke="#475569" strokeWidth="3" strokeLinecap="round" />
+              <line data-fixed-bar="pull_ups" x1="60" y1="20" x2="200" y2="20" stroke="#94a3b8" strokeWidth="4.8" strokeLinecap="round" />
             </g>
+            {/* Moving Athlete Body Lifting & Tilting Toward Stronger Arm */}
+            <g
+              data-avatar-body="pull_ups"
+              transform={`translate(${bodyShiftX.toFixed(1)}, ${bodyLiftY.toFixed(1)}) rotate(${bodyTiltDeg.toFixed(1)} 130 68)`}
+              style={{ transition: 'transform 150ms ease-out' }}
+            >
+              <circle cx="130" cy="44" r="9.5" fill="#1e293b" stroke="#cbd5e1" strokeWidth="1.8" />
+              <SplitTorso topY={56} botY={102} halfShoulderW={21} halfWaistW={14} leftColor={leftColor} rightColor={rightColor} highlightActive={highlightActive} />
+            </g>
+            {/* Articulated Arms Pulling Body Up to Fixed Bar */}
+            <path
+              d={`M ${lSh.x.toFixed(1)} ${lSh.y.toFixed(1)} L ${lElb.x.toFixed(1)} ${lElb.y.toFixed(1)} L ${leftHandX.toFixed(1)} ${barY}`}
+              stroke={leftColor}
+              strokeWidth="6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              fill="none"
+            />
+            <path
+              d={`M ${rSh.x.toFixed(1)} ${rSh.y.toFixed(1)} L ${rElb.x.toFixed(1)} ${rElb.y.toFixed(1)} L ${rightHandX.toFixed(1)} ${barY}`}
+              stroke={rightColor}
+              strokeWidth="6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              fill="none"
+            />
+            <HandNode cx={leftHandX} cy={barY} color={leftColor} isLagging={isLeftBehind} side="left" />
+            <HandNode cx={rightHandX} cy={barY} color={rightColor} isLagging={isRightBehind} side="right" />
           </g>
         );
+      }
 
       case 'barbell_deadlift':
       default:

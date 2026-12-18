@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useCallback, useState } from 'react';
 import { BIOMECHANICS } from './ble/gattCodec';
 import {
   ActivityIcon,
@@ -12,6 +12,7 @@ import { LiveTrainingTab } from './components/LiveTrainingTab';
 import { PrintableReport } from './components/PrintableReport';
 import { TRANSLATIONS } from './i18n/translations';
 import { useWorkoutStore } from './store/useWorkoutStore';
+import { getDefaultAnchorDate, type PdfReportConfig } from './utils/pdfExport';
 
 const AnalyticsTab = lazy(() =>
   import('./components/AnalyticsTab').then((m) => ({ default: m.AnalyticsTab }))
@@ -26,6 +27,9 @@ const ExercisePresetModal = lazy(() =>
 );
 const SettingsDrawer = lazy(() =>
   import('./components/SettingsDrawer').then((m) => ({ default: m.SettingsDrawer }))
+);
+const PdfExportModal = lazy(() =>
+  import('./components/PdfExportModal').then((m) => ({ default: m.PdfExportModal }))
 );
 
 type BottomNavTab = 'live' | 'analytics' | 'sync';
@@ -52,6 +56,31 @@ export default function App() {
   const [presetModalOpen, setPresetModalOpen] = useState(false);
   const [presetEverOpened, setPresetEverOpened] = useState(false);
   const [drawerEverOpened, setDrawerEverOpened] = useState(false);
+  const [pdfModalOpen, setPdfModalOpen] = useState(false);
+  const [pdfModalEverOpened, setPdfModalEverOpened] = useState(false);
+  const [pdfReportConfig, setPdfReportConfig] = useState<PdfReportConfig>(() => ({
+    timeRange: 'single_set',
+    anchorDate: getDefaultAnchorDate(workoutHistory),
+    selectedSetId: selectedSet.id,
+    exerciseScope: 'all',
+    selectedExercises: [],
+  }));
+
+  const handleOpenPdfModal = useCallback(
+    (presetSetId?: string) => {
+      setPdfModalEverOpened(true);
+      setPdfReportConfig((prev) => ({
+        ...prev,
+        selectedSetId: presetSetId ?? selectedSet.id,
+        anchorDate:
+          prev.timeRange === 'single_set'
+            ? getDefaultAnchorDate(workoutHistory)
+            : prev.anchorDate || getDefaultAnchorDate(workoutHistory),
+      }));
+      setPdfModalOpen(true);
+    },
+    [selectedSet.id, workoutHistory]
+  );
 
   const t = TRANSLATIONS[language];
   const isStreaming = connectionStatus === 'BLE_LIVE' || connectionStatus === 'SIMULATOR';
@@ -234,12 +263,15 @@ export default function App() {
                     setPresetEverOpened(true);
                     setPresetModalOpen(true);
                   }}
+                  onOpenPdfModal={handleOpenPdfModal}
                   onFinishToAnalytics={() => setActiveTab('analytics')}
                 />
               )}
               {activeTab !== 'live' && (
                 <Suspense fallback={null}>
-                  {activeTab === 'analytics' && <AnalyticsTab store={store} />}
+                  {activeTab === 'analytics' && (
+                    <AnalyticsTab store={store} onOpenPdfModal={handleOpenPdfModal} />
+                  )}
                   {activeTab === 'sync' && (
                     <SyncDevicesTab
                       store={store}
@@ -307,6 +339,19 @@ export default function App() {
             <SettingsDrawer store={store} />
           </Suspense>
         )}
+
+        {/* Flexible PDF Export Options Modal (Native <dialog>) */}
+        {pdfModalEverOpened && (
+          <Suspense fallback={null}>
+            <PdfExportModal
+              store={store}
+              open={pdfModalOpen}
+              config={pdfReportConfig}
+              onChangeConfig={setPdfReportConfig}
+              onClose={() => setPdfModalOpen(false)}
+            />
+          </Suspense>
+        )}
       </div>
 
       {/* Dedicated A4 Light-Theme Publication Report (Memoized to avoid 20 Hz re-renders) */}
@@ -314,6 +359,7 @@ export default function App() {
         language={language}
         selectedSet={selectedSet}
         workoutHistory={workoutHistory}
+        reportConfig={pdfReportConfig}
         hostBat={
           selectedSet.mode === 'B'
             ? 255

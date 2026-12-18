@@ -1,4 +1,4 @@
-import { useId, useRef } from 'react';
+import { useId, useMemo, useRef } from 'react';
 import { DIALOG_CLOSEDBY_ANY, useModalDialog } from '../hooks/useModalDialog';
 import {
   formatShortDate,
@@ -6,25 +6,183 @@ import {
   TRANSLATIONS,
 } from '../i18n/translations';
 import type { WorkoutStore } from '../store/useWorkoutStore';
-import { buildPdfFilename, exportSetToPdf } from '../utils/pdfExport';
+import {
+  buildPdfReportFilename,
+  exportPdfWithFilename,
+  filterSetsForPdfReport,
+  getAvailableExercises,
+  getDateWindowBounds,
+  getDefaultAnchorDate,
+  getSetsInDateWindow,
+  type PdfExerciseScope,
+  type PdfReportConfig,
+  type PdfTimeRange,
+} from '../utils/pdfExport';
 import { FileTextIcon, XIcon } from './Icons';
 
 interface PdfExportModalProps {
   store: WorkoutStore;
   open: boolean;
+  config: PdfReportConfig;
+  onChangeConfig: (updater: (prev: PdfReportConfig) => PdfReportConfig) => void;
   onClose: () => void;
 }
 
-export function PdfExportModal({ store, open, onClose }: PdfExportModalProps) {
+export function PdfExportModal({
+  store,
+  open,
+  config,
+  onChangeConfig,
+  onClose,
+}: PdfExportModalProps) {
   const { language, workoutHistory, selectedSet, setSelectedSetId } = store;
   const t = TRANSLATIONS[language];
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const selectId = useId();
+  const dateInputId = useId();
 
   useModalDialog(dialogRef, open, onClose);
 
-  const pdfFilename = buildPdfFilename(selectedSet, language);
+  const availableExercises = useMemo(
+    () => getAvailableExercises(workoutHistory),
+    [workoutHistory]
+  );
+
+  const latestDateKey = useMemo(
+    () => getDefaultAnchorDate(workoutHistory),
+    [workoutHistory]
+  );
+
+  const windowSets = useMemo(() => {
+    if (config.timeRange === 'single_set') return [];
+    return getSetsInDateWindow(workoutHistory, config.timeRange, config.anchorDate);
+  }, [config.anchorDate, config.timeRange, workoutHistory]);
+
+  const windowCountsByExercise = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const s of windowSets) {
+      map.set(s.exerciseName, (map.get(s.exerciseName) ?? 0) + 1);
+    }
+    return map;
+  }, [windowSets]);
+
+  const filteredSets = useMemo(
+    () => filterSetsForPdfReport(workoutHistory, config, selectedSet),
+    [config, selectedSet, workoutHistory]
+  );
+
+  const pdfFilename = useMemo(
+    () => buildPdfReportFilename(config, filteredSets, selectedSet, language),
+    [config, filteredSets, language, selectedSet]
+  );
+
+  const periodBounds = useMemo(() => {
+    if (config.timeRange === 'single_set') return null;
+    return getDateWindowBounds(config.timeRange, config.anchorDate);
+  }, [config.anchorDate, config.timeRange]);
+
+  const summaryStats = useMemo(() => {
+    if (filteredSets.length === 0) {
+      return { sets: 0, reps: 0, exercises: 0, avgAsi: 0 };
+    }
+    const sets = filteredSets.length;
+    const reps = filteredSets.reduce((sum, s) => sum + s.repsCompleted, 0);
+    const exercises = new Set(filteredSets.map((s) => s.exerciseName)).size;
+    const avgAsi =
+      Math.round((filteredSets.reduce((sum, s) => sum + s.avgAsiPct, 0) / sets) * 10) / 10;
+    return { sets, reps, exercises, avgAsi };
+  }, [filteredSets]);
+
+  const handleSelectRange = (nextRange: PdfTimeRange) => {
+    onChangeConfig((prev) => {
+      if (nextRange === 'single_set') {
+        return { ...prev, timeRange: 'single_set' };
+      }
+      const nextAnchor = /^\d{4}-\d{2}-\d{2}$/.test(prev.anchorDate)
+        ? prev.anchorDate
+        : latestDateKey;
+      const nextWindow = getSetsInDateWindow(workoutHistory, nextRange, nextAnchor);
+      let nextSelected = prev.selectedExercises;
+      if (prev.exerciseScope === 'single' && nextSelected.length === 0) {
+        const firstEx = nextWindow[0]?.exerciseName ?? availableExercises[0];
+        nextSelected = firstEx ? [firstEx] : [];
+      } else if (prev.exerciseScope === 'multi' && nextSelected.length === 0) {
+        nextSelected =
+          nextWindow.length > 0
+            ? Array.from(new Set(nextWindow.map((s) => s.exerciseName)))
+            : availableExercises;
+      }
+      return {
+        ...prev,
+        timeRange: nextRange,
+        anchorDate: nextAnchor,
+        selectedExercises: nextSelected,
+      };
+    });
+  };
+
+  const handleSelectScope = (nextScope: PdfExerciseScope) => {
+    onChangeConfig((prev) => {
+      if (nextScope === 'all') {
+        return { ...prev, exerciseScope: 'all' };
+      }
+      if (nextScope === 'single') {
+        const existingValid = prev.selectedExercises.find((ex) =>
+          availableExercises.includes(ex)
+        );
+        const preferred =
+          existingValid ?? windowSets[0]?.exerciseName ?? availableExercises[0];
+        return {
+          ...prev,
+          exerciseScope: 'single',
+          selectedExercises: preferred ? [preferred] : [],
+        };
+      }
+      const currentValid = prev.selectedExercises.filter((ex) =>
+        availableExercises.includes(ex)
+      );
+      const seededMulti =
+        currentValid.length > 0
+          ? currentValid
+          : windowSets.length > 0
+          ? Array.from(new Set(windowSets.map((s) => s.exerciseName)))
+          : availableExercises;
+      return {
+        ...prev,
+        exerciseScope: 'multi',
+        selectedExercises: seededMulti,
+      };
+    });
+  };
+
+  const handleExerciseChipClick = (exerciseName: string) => {
+    onChangeConfig((prev) => {
+      if (prev.exerciseScope === 'single') {
+        return { ...prev, selectedExercises: [exerciseName] };
+      }
+      const exists = prev.selectedExercises.includes(exerciseName);
+      const nextList = exists
+        ? prev.selectedExercises.filter((item) => item !== exerciseName)
+        : [...prev.selectedExercises, exerciseName];
+      return { ...prev, selectedExercises: nextList };
+    });
+  };
+
+  const rangeOptions: Array<{ id: PdfTimeRange; label: string }> = [
+    { id: 'single_set', label: t.pdfRangeSingleSet },
+    { id: '1d', label: t.pdfRange1Day },
+    { id: '7d', label: t.pdfRange1Week },
+    { id: '30d', label: t.pdfRange1Month },
+  ];
+
+  const scopeOptions: Array<{ id: PdfExerciseScope; label: string }> = [
+    { id: 'all', label: t.pdfScopeAll },
+    { id: 'single', label: t.pdfScopeSingle },
+    { id: 'multi', label: t.pdfScopeMulti },
+  ];
+
+  const activeSingleSet = filteredSets[0] ?? selectedSet;
 
   return (
     <dialog
@@ -51,11 +209,11 @@ export function PdfExportModal({ store, open, onClose }: PdfExportModalProps) {
           >
             <FileTextIcon size={18} />
           </div>
-          <div>
+          <div style={{ minWidth: 0 }}>
             <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#7DD3FC' }}>
               {t.pdfModalKicker}
             </div>
-            <h1 id={titleId} className="dialog-heading" style={{ fontSize: '21px' }}>
+            <h1 id={titleId} className="dialog-heading" style={{ fontSize: '20px' }}>
               {t.pdfModalTitle}
             </h1>
           </div>
@@ -71,56 +229,220 @@ export function PdfExportModal({ store, open, onClose }: PdfExportModalProps) {
         </button>
       </div>
 
-      {workoutHistory.length > 1 && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-          <label htmlFor={selectId} style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-muted)' }}>
-            {t.pdfModalSelectSet}
-          </label>
-          <select
-            id={selectId}
-            className="select-dark"
-            value={selectedSet.id}
-            onChange={(e) => setSelectedSetId(e.target.value)}
-          >
-            {workoutHistory.slice(0, 10).map((s) => (
-              <option key={s.id} value={s.id}>
-                {language === 'zh-Hant'
-                  ? `第 ${s.setNumber} 組 · ${formatShortDate(s.dateIso, s.displayDate, language)} · ${translateExercise(s.exerciseName, language)} (模式 ${s.mode} · ASI ${s.avgAsiPct.toFixed(1)}%)`
-                  : `Set #${s.setNumber} · ${s.displayDate} · ${s.exerciseName} (Mode ${s.mode} · ASI ${s.avgAsiPct.toFixed(1)}%)`}
-              </option>
-            ))}
-          </select>
+      {/* Time Range Selector: Single Set / 1 Day / 1 Week / 1 Month */}
+      <div className="pdf-control-block">
+        <span className="pdf-field-label">{t.pdfRangeLabel}</span>
+        <div className="pdf-range-grid" role="group" aria-label={t.pdfRangeLabel}>
+          {rangeOptions.map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              data-pdf-range={opt.id}
+              aria-pressed={config.timeRange === opt.id}
+              className={`pdf-seg-btn ${config.timeRange === opt.id ? 'active' : ''}`}
+              onClick={() => handleSelectRange(opt.id)}
+            >
+              {opt.label}
+            </button>
+          ))}
         </div>
+      </div>
+
+      {config.timeRange === 'single_set' ? (
+        workoutHistory.length > 1 && (
+          <div className="pdf-control-block">
+            <label htmlFor={selectId} className="pdf-field-label">
+              {t.pdfModalSelectSet}
+            </label>
+            <select
+              id={selectId}
+              className="select-dark"
+              value={activeSingleSet.id}
+              onChange={(e) => {
+                const nextId = e.target.value;
+                setSelectedSetId(nextId);
+                onChangeConfig((prev) => ({ ...prev, selectedSetId: nextId }));
+              }}
+            >
+              {workoutHistory.slice(0, 20).map((s) => (
+                <option key={s.id} value={s.id}>
+                  {language === 'zh-Hant'
+                    ? `第 ${s.setNumber} 組 · ${formatShortDate(s.dateIso, s.displayDate, language)} · ${translateExercise(s.exerciseName, language)} (模式 ${s.mode} · ASI ${s.avgAsiPct.toFixed(1)}%)`
+                    : `Set #${s.setNumber} · ${s.displayDate} · ${s.exerciseName} (Mode ${s.mode} · ASI ${s.avgAsiPct.toFixed(1)}%)`}
+                </option>
+              ))}
+            </select>
+          </div>
+        )
+      ) : (
+        <>
+          {/* End / Reference Date Picker + Span Preview */}
+          <div className="pdf-control-block">
+            <div className="pdf-label-row">
+              <label htmlFor={dateInputId} className="pdf-field-label">
+                {t.pdfAnchorDateLabel}
+              </label>
+              {periodBounds && (
+                <span className="pdf-span-pill tabular">
+                  {periodBounds.startDate === periodBounds.endDate
+                    ? formatShortDate(`${periodBounds.endDate}T12:00:00`, periodBounds.endDate, language)
+                    : `${formatShortDate(`${periodBounds.startDate}T12:00:00`, periodBounds.startDate, language)} – ${formatShortDate(`${periodBounds.endDate}T12:00:00`, periodBounds.endDate, language)}`}
+                </span>
+              )}
+            </div>
+            <div className="pdf-date-row">
+              <input
+                id={dateInputId}
+                type="date"
+                className="select-dark pdf-date-input"
+                value={config.anchorDate}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (!val) return;
+                  onChangeConfig((prev) => ({ ...prev, anchorDate: val }));
+                }}
+              />
+              {windowSets.length === 0 && config.anchorDate !== latestDateKey && (
+                <button
+                  type="button"
+                  className="btn btn-surface btn-compact"
+                  onClick={() =>
+                    onChangeConfig((prev) => ({ ...prev, anchorDate: latestDateKey }))
+                  }
+                >
+                  {t.pdfJumpLatestDate}
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Exercise Scope: All / Single / Series (Multi) */}
+          <div className="pdf-control-block">
+            <span className="pdf-field-label">{t.pdfExerciseScopeLabel}</span>
+            <div className="pdf-scope-grid" role="group" aria-label={t.pdfExerciseScopeLabel}>
+              {scopeOptions.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  data-pdf-scope={opt.id}
+                  aria-pressed={config.exerciseScope === opt.id}
+                  className={`pdf-seg-btn ${config.exerciseScope === opt.id ? 'active' : ''}`}
+                  onClick={() => handleSelectScope(opt.id)}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+
+            {config.exerciseScope !== 'all' && availableExercises.length > 0 && (
+              <div className="pdf-chip-panel">
+                {config.exerciseScope === 'multi' && (
+                  <div className="pdf-chip-toolbar">
+                    <span className="pdf-field-label">
+                      {config.selectedExercises.length} / {availableExercises.length}
+                    </span>
+                    <div style={{ display: 'flex', gap: '6px' }}>
+                      <button
+                        type="button"
+                        className="btn btn-surface btn-compact"
+                        onClick={() =>
+                          onChangeConfig((prev) => ({
+                            ...prev,
+                            selectedExercises: availableExercises,
+                          }))
+                        }
+                      >
+                        {t.pdfSelectAllExercises}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-surface btn-compact"
+                        onClick={() =>
+                          onChangeConfig((prev) => ({ ...prev, selectedExercises: [] }))
+                        }
+                      >
+                        {t.pdfClearExercises}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                <div className="pdf-chip-list">
+                  {availableExercises.map((exName) => {
+                    const isPicked =
+                      config.exerciseScope === 'single'
+                        ? config.selectedExercises[0] === exName
+                        : config.selectedExercises.includes(exName);
+                    const countInWin = windowCountsByExercise.get(exName) ?? 0;
+                    return (
+                      <button
+                        key={exName}
+                        type="button"
+                        data-pdf-exercise={exName}
+                        aria-pressed={isPicked}
+                        className={`pdf-ex-chip ${isPicked ? 'active' : ''}`}
+                        onClick={() => handleExerciseChipClick(exName)}
+                      >
+                        <span className="pdf-ex-chip-name">
+                          {translateExercise(exName, language)}
+                        </span>
+                        <span className="pdf-ex-chip-count tabular">
+                          {countInWin} {t.setsUnit}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        </>
       )}
 
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '8px',
-          padding: '10px 12px',
-          borderRadius: '12px',
-          background: 'var(--surface-inset)',
-          border: '1px solid var(--border-subtle)',
-          fontSize: '12px',
-        }}
-      >
-        <span style={{ fontWeight: 700, color: 'var(--text-primary)' }}>
-          {language === 'zh-Hant' ? `第 ${selectedSet.setNumber} 組` : `Set #${selectedSet.setNumber}`} ·{' '}
-          {translateExercise(selectedSet.exerciseName, language)} ({selectedSet.repsCompleted} {t.repsUnit})
-        </span>
-        <span
-          className="tabular"
+      {/* Live Summary / Empty-State Feedback */}
+      {filteredSets.length > 0 ? (
+        <div
+          data-pdf-matched-summary="true"
           style={{
-            fontWeight: 800,
-            color: selectedSet.avgAsiPct > 15 ? '#FDA4AF' : '#4ADE80',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '8px',
+            padding: '10px 12px',
+            borderRadius: '12px',
+            background: 'var(--surface-inset)',
+            border: '1px solid var(--border-subtle)',
+            fontSize: '12px',
           }}
         >
-          {t.avgAsiLabel} {selectedSet.avgAsiPct.toFixed(1)}%
-        </span>
-      </div>
+          {config.timeRange === 'single_set' ? (
+            <span style={{ fontWeight: 700, color: 'var(--text-primary)' }}>
+              {language === 'zh-Hant' ? `第 ${activeSingleSet.setNumber} 組` : `Set #${activeSingleSet.setNumber}`} ·{' '}
+              {translateExercise(activeSingleSet.exerciseName, language)} ({activeSingleSet.repsCompleted}{' '}
+              {t.repsUnit})
+            </span>
+          ) : (
+            <span className="tabular" style={{ fontWeight: 700, color: 'var(--text-primary)' }}>
+              {t.pdfMatchedSummaryPrefix}: {summaryStats.sets} {t.setsUnit} · {summaryStats.reps}{' '}
+              {t.repsUnit} · {summaryStats.exercises} {t.pdfExercisesUnit}
+            </span>
+          )}
+          <span
+            className="tabular"
+            style={{
+              fontWeight: 800,
+              color: summaryStats.avgAsi > 15 ? '#FDA4AF' : '#4ADE80',
+            }}
+          >
+            {t.avgAsiLabel} {summaryStats.avgAsi.toFixed(1)}%
+          </span>
+        </div>
+      ) : (
+        <div className="pdf-empty-warn" data-pdf-matched-summary="empty">
+          {t.pdfNoMatchedSets}
+        </div>
+      )}
 
       <div
         className="pdf-filename-box mono"
@@ -142,10 +464,11 @@ export function PdfExportModal({ store, open, onClose }: PdfExportModalProps) {
           type="button"
           className="btn btn-connect"
           style={{ flex: 1 }}
+          disabled={filteredSets.length === 0}
           onClick={() => {
             dialogRef.current?.close();
             onClose();
-            exportSetToPdf(selectedSet, language);
+            exportPdfWithFilename(pdfFilename);
           }}
         >
           <FileTextIcon size={16} />

@@ -9,6 +9,19 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
       // Non-critical offline cache registration
     });
   });
+} else if ('serviceWorker' in navigator) {
+  navigator.serviceWorker
+    .getRegistrations()
+    .then((regs) => Promise.all(regs.map((r) => r.unregister())))
+    .catch(() => undefined);
+  if (typeof caches !== 'undefined') {
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(keys.filter((k) => k.startsWith('grippulse-pwa-')).map((k) => caches.delete(k)))
+      )
+      .catch(() => undefined);
+  }
 }
 
 createRoot(document.getElementById('root')!).render(

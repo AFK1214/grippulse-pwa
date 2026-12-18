@@ -7,7 +7,6 @@ import {
   TRANSLATIONS,
 } from '../i18n/translations';
 import type { WorkoutStore } from '../store/useWorkoutStore';
-import { exportSetToPdf } from '../utils/pdfExport';
 import {
   AlertTriangleIcon,
   ArrowRightIcon,
@@ -30,10 +29,12 @@ import { EccentricTempoGraphic } from './visuals/EccentricTempoGraphic';
 import { ExercisePresetCard } from './visuals/ExercisePresetCard';
 import { HardwareSetupGuide } from './visuals/HardwareSetupGuide';
 import { HumanBalanceAvatar } from './visuals/HumanBalanceAvatar';
+import { WheelPicker, type WheelPickerOption } from './WheelPicker';
 
 interface LiveTrainingTabProps {
   store: WorkoutStore;
   onOpenPresetModal: () => void;
+  onOpenPdfModal: (presetSetId?: string) => void;
   onFinishToAnalytics: () => void;
 }
 
@@ -55,6 +56,7 @@ function describeOpenArc(cx: number, cy: number, r: number, startDeg: number, en
 export function LiveTrainingTab({
   store,
   onOpenPresetModal,
+  onOpenPdfModal,
   onFinishToAnalytics,
 }: LiveTrainingTabProps) {
   const {
@@ -87,6 +89,41 @@ export function LiveTrainingTab({
   const [showAdvKinematics, setShowAdvKinematics] = useState(false);
   const [copyToastVisible, setCopyToastVisible] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
+
+  const restMins = Math.floor(restDurationSec / 60);
+  const restSecs = restDurationSec % 60;
+
+  const repOptions = useMemo<WheelPickerOption[]>(() => {
+    const items: WheelPickerOption[] = [{ value: 0, label: t.openPlanShort }];
+    for (let n = 1; n <= 30; n += 1) {
+      items.push({
+        value: n,
+        label: String(n),
+        unit: language === 'zh-Hant' ? t.repsUnit : undefined,
+      });
+    }
+    return items;
+  }, [language, t.openPlanShort, t.repsUnit]);
+
+  const minOptions = useMemo<WheelPickerOption[]>(
+    () =>
+      Array.from({ length: 11 }, (_, m) => ({
+        value: m,
+        label: String(m),
+        unit: language === 'zh-Hant' ? t.restMinUnit : 'm',
+      })),
+    [language, t.restMinUnit]
+  );
+
+  const secOptions = useMemo<WheelPickerOption[]>(
+    () =>
+      Array.from({ length: 60 }, (_, s) => ({
+        value: s,
+        label: String(s).padStart(2, '0'),
+        unit: language === 'zh-Hant' ? t.restSecUnit : 's',
+      })),
+    [language, t.restSecUnit]
+  );
 
   useEffect(() => {
     return () => {
@@ -321,7 +358,16 @@ export function LiveTrainingTab({
                   <button
                     type="button"
                     className="btn btn-surface btn-compact"
-                    onClick={() => actions.extendRestTimer(15)}
+                    disabled={restRemainingSec <= 0}
+                    onClick={() => actions.adjustRestTimer(-15)}
+                  >
+                    {t.restMinus15}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-surface btn-compact"
+                    disabled={restRemainingSec >= 600}
+                    onClick={() => actions.adjustRestTimer(15)}
                   >
                     {t.restPlus15}
                   </button>
@@ -442,6 +488,126 @@ export function LiveTrainingTab({
           </button>
         </div>
       )}
+    </div>
+  );
+
+  const renderPlanControls = () => (
+    <div className="plan-controls-strip" data-plan-controls="true">
+      <div className="plan-sets-row">
+        <span className="plan-stepper-lbl">{t.planSetsLabel}</span>
+        <div className="plan-stepper-ctrl">
+          <button
+            type="button"
+            className="stepper-btn"
+            aria-label={t.decreaseSetsAria}
+            disabled={setTarget <= 0}
+            onClick={() => actions.setSetTarget(setTarget <= 0 ? 0 : setTarget - 1)}
+          >
+            −
+          </button>
+          <span className="plan-stepper-val tabular" data-plan-sets-value="true">
+            {setTarget > 0 ? `${setTarget} ${t.setsUnit}` : t.openPlanShort}
+          </span>
+          <button
+            type="button"
+            className="stepper-btn"
+            aria-label={t.increaseSetsAria}
+            disabled={setTarget >= 12}
+            onClick={() => actions.setSetTarget(Math.min(12, setTarget + 1))}
+          >
+            +
+          </button>
+        </div>
+      </div>
+
+      <div className="wheel-deck">
+        <div className="wheel-group-box">
+          <div className="wheel-group-head">
+            <span className="plan-stepper-lbl">{t.planRepsLabel}</span>
+            <span className="wheel-group-val tabular" data-plan-reps-value="true">
+              {repTarget > 0
+                ? language === 'zh-Hant'
+                  ? `${repTarget} ${t.repsUnit}`
+                  : String(repTarget)
+                : t.openPlanShort}
+            </span>
+          </div>
+          <WheelPicker
+            options={repOptions}
+            value={repTarget}
+            onChange={actions.setRepTarget}
+            ariaLabel={t.planRepsLabel}
+            testId="reps"
+          />
+        </div>
+
+        <div className="wheel-group-box">
+          <div className="wheel-group-head">
+            <span className="plan-rest-lbl">
+              <ClockIcon size={12} />
+              <span>{t.planRestLabel}</span>
+            </span>
+            <span
+              className="wheel-group-val mono"
+              data-plan-rest-value="true"
+              style={{ color: restDurationSec === 0 ? '#94A3B8' : '#7DD3FC' }}
+            >
+              {restDurationSec === 0 ? t.restOffShort : formatSetTimer(restDurationSec)}
+            </span>
+          </div>
+
+          <div className="wheel-dual-stage">
+            <div className="wheel-selection-band" aria-hidden="true" />
+            <WheelPicker
+              options={minOptions}
+              value={restMins}
+              onChange={(newMin) => {
+                const nextTotal = newMin >= 10 ? 600 : newMin * 60 + restSecs;
+                actions.setRestDurationSec(nextTotal);
+              }}
+              ariaLabel={t.restMinutesLabel}
+              showSelectionBand={false}
+              testId="rest-min"
+            />
+            <span className="wheel-colon" aria-hidden="true">
+              :
+            </span>
+            <WheelPicker
+              options={secOptions}
+              value={restMins >= 10 ? 0 : restSecs}
+              disabled={restMins >= 10}
+              onChange={(newSec) => {
+                actions.setRestDurationSec(Math.min(600, restMins * 60 + newSec));
+              }}
+              ariaLabel={t.restSecondsLabel}
+              showSelectionBand={false}
+              testId="rest-sec"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div className="plan-rest-row">
+        <span
+          className="plan-rest-hint"
+          style={restMins >= 10 ? { color: '#FDBA74', fontWeight: 700 } : undefined}
+        >
+          {restMins >= 10 ? t.restMaxLockedNote : t.wheelSwipeHint}
+        </span>
+        <div className="plan-rest-pills" role="group" aria-label={t.planRestLabel}>
+          {[0, 60, 90, 120].map((sec) => (
+            <button
+              key={sec}
+              type="button"
+              aria-pressed={restDurationSec === sec}
+              className={`rest-preset-pill tabular ${restDurationSec === sec ? 'active' : ''}`}
+              onClick={() => actions.setRestDurationSec(sec)}
+            >
+              {sec === 0 ? t.restOffShort : `${sec}s`}
+            </button>
+          ))}
+        </div>
+      </div>
     </div>
   );
 
@@ -619,85 +785,7 @@ export function LiveTrainingTab({
               </svg>
             </div>
 
-            {!hudSnapshot.setActive && (
-              <div className="plan-controls-strip" data-plan-controls="true">
-                <div className="plan-steppers-row">
-                  <div className="plan-stepper-box">
-                    <span className="plan-stepper-lbl">{t.planSetsLabel}</span>
-                    <div className="plan-stepper-ctrl">
-                      <button
-                        type="button"
-                        className="stepper-btn"
-                        aria-label={t.decreaseSetsAria}
-                        disabled={setTarget <= 0}
-                        onClick={() => actions.setSetTarget(setTarget <= 0 ? 0 : setTarget - 1)}
-                      >
-                        −
-                      </button>
-                      <span className="plan-stepper-val tabular" data-plan-sets-value="true">
-                        {setTarget > 0 ? `${setTarget} ${t.setsUnit}` : t.openPlanShort}
-                      </span>
-                      <button
-                        type="button"
-                        className="stepper-btn"
-                        aria-label={t.increaseSetsAria}
-                        disabled={setTarget >= 12}
-                        onClick={() => actions.setSetTarget(Math.min(12, setTarget + 1))}
-                      >
-                        +
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="plan-stepper-box">
-                    <span className="plan-stepper-lbl">{t.planRepsLabel}</span>
-                    <div className="plan-stepper-ctrl">
-                      <button
-                        type="button"
-                        className="stepper-btn"
-                        aria-label={t.decreaseRepsAria}
-                        disabled={repTarget <= 0}
-                        onClick={() => actions.setRepTarget(repTarget <= 0 ? 0 : repTarget - 1)}
-                      >
-                        −
-                      </button>
-                      <span className="plan-stepper-val tabular" data-plan-reps-value="true">
-                        {repTarget > 0 ? `${repTarget} ${t.repsUnit}` : t.openPlanShort}
-                      </span>
-                      <button
-                        type="button"
-                        className="stepper-btn"
-                        aria-label={t.increaseRepsAria}
-                        disabled={repTarget >= 30}
-                        onClick={() => actions.setRepTarget(Math.min(30, repTarget + 1))}
-                      >
-                        +
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="plan-rest-row">
-                  <span className="plan-rest-lbl">
-                    <ClockIcon size={13} />
-                    <span>{t.planRestLabel}</span>
-                  </span>
-                  <div className="plan-rest-pills" role="group" aria-label={t.planRestLabel}>
-                    {[60, 90, 120].map((sec) => (
-                      <button
-                        key={sec}
-                        type="button"
-                        aria-pressed={restDurationSec === sec}
-                        className={`rest-preset-pill tabular ${restDurationSec === sec ? 'active' : ''}`}
-                        onClick={() => actions.setRestDurationSec(sec)}
-                      >
-                        {sec}s
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
+            {!hudSnapshot.setActive && renderPlanControls()}
 
             {renderPrimaryCta()}
           </section>
@@ -727,7 +815,7 @@ export function LiveTrainingTab({
                     className="btn btn-surface btn-compact"
                     onClick={() => {
                       store.setSelectedSetId(latestSet.id);
-                      exportSetToPdf(latestSet, language);
+                      onOpenPdfModal(latestSet.id);
                     }}
                   >
                     <FileTextIcon size={12} />
@@ -779,6 +867,16 @@ export function LiveTrainingTab({
            VIEW B: DETAILED DATA MODE (Quantitative Cards + Collapsible Params)
            =================================================================== */
         <div className="bento-detailed">
+          {!hudSnapshot.setActive && (
+            <section className="bento-card span-12">
+              <div className="card-kicker-row">
+                <h2 className="card-kicker">{t.planCardHeading}</h2>
+                <span className="phase-pill tabular">{setStatusText}</span>
+              </div>
+              {renderPlanControls()}
+            </section>
+          )}
+
           <section className={`bento-card ${isModeB ? 'span-12' : 'span-7'}`}>
             <div className="card-kicker-row" style={{ flexWrap: 'wrap' }}>
               <h2 className="card-kicker">{t.bilateralForceHeading}</h2>

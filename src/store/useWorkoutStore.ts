@@ -25,6 +25,8 @@ import type {
 const HISTORY_STORAGE_KEY = 'grippulse_workout_history_v1';
 const LANG_STORAGE_KEY = 'grippulse_lang_v1';
 const LAST_BACKUP_STORAGE_KEY = 'grippulse_last_backup_v1';
+const REST_MIN_SEC = 0;
+const REST_MAX_SEC = 600;
 
 function loadLastBackupIso(): string | null {
   try {
@@ -491,25 +493,30 @@ export function useWorkoutStore() {
     }, 250);
   }, [stopRestInterval]);
 
-  const startRestTimerInternal = useCallback(
-    (durationSec: number) => {
-      stopRestInterval();
-      restTotalSecRef.current = durationSec;
-      setRestTotalSec(durationSec);
-      setRestRemainingSec(durationSec);
-      setRestStatus('COUNTING');
-      restEndAtMsRef.current = Date.now() + durationSec * 1000;
-      ensureRestTickRunning();
-    },
-    [ensureRestTickRunning, stopRestInterval]
-  );
-
   const clearRestTimerInternal = useCallback(() => {
     stopRestInterval();
     restEndAtMsRef.current = null;
     setRestStatus('IDLE');
     setRestRemainingSec(0);
   }, [stopRestInterval]);
+
+  const startRestTimerInternal = useCallback(
+    (durationSec: number) => {
+      const clamped = Math.max(REST_MIN_SEC, Math.min(REST_MAX_SEC, Math.round(durationSec)));
+      if (clamped <= 0) {
+        clearRestTimerInternal();
+        return;
+      }
+      stopRestInterval();
+      restTotalSecRef.current = clamped;
+      setRestTotalSec(clamped);
+      setRestRemainingSec(clamped);
+      setRestStatus('COUNTING');
+      restEndAtMsRef.current = Date.now() + clamped * 1000;
+      ensureRestTickRunning();
+    },
+    [clearRestTimerInternal, ensureRestTickRunning, stopRestInterval]
+  );
 
   // Persist history safely & keep ref synced for synchronous import merge stats
   useEffect(() => {
@@ -705,7 +712,10 @@ export function useWorkoutStore() {
       setCompletedSessionSets(nextSessionSets);
 
       const currentSetTarget = setTargetRef.current;
-      if (currentSetTarget === 0 || nextSessionSets < currentSetTarget) {
+      if (
+        restDurationSecRef.current > 0 &&
+        (currentSetTarget === 0 || nextSessionSets < currentSetTarget)
+      ) {
         startRestTimerInternal(restDurationSecRef.current);
       } else {
         clearRestTimerInternal();
@@ -1169,30 +1179,39 @@ export function useWorkoutStore() {
   }, []);
 
   const setRestDurationSec = useCallback((sec: number) => {
-    const valid = sec === 60 || sec === 120 ? sec : 90;
-    restDurationSecRef.current = valid;
-    setRestDurationSecState(valid);
+    const clamped = Math.max(REST_MIN_SEC, Math.min(REST_MAX_SEC, Math.round(sec)));
+    restDurationSecRef.current = clamped;
+    setRestDurationSecState(clamped);
   }, []);
 
-  const extendRestTimer = useCallback(
-    (deltaSec = 15) => {
+  const adjustRestTimer = useCallback(
+    (deltaSec: number) => {
       const now = Date.now();
-      const baseEnd =
-        restEndAtMsRef.current !== null && restEndAtMsRef.current > now
-          ? restEndAtMsRef.current
-          : now;
-      const newEnd = baseEnd + deltaSec * 1000;
-      restEndAtMsRef.current = newEnd;
+      const currentRemainingMs =
+        restEndAtMsRef.current !== null ? Math.max(0, restEndAtMsRef.current - now) : 0;
+      const nextRemainingMs = Math.max(
+        0,
+        Math.min(REST_MAX_SEC * 1000, currentRemainingMs + deltaSec * 1000)
+      );
 
-      const remaining = Math.max(1, Math.ceil((newEnd - now) / 1000));
-      const newTotal = Math.max(restTotalSecRef.current, remaining);
+      if (nextRemainingMs <= 0) {
+        stopRestInterval();
+        restEndAtMsRef.current = null;
+        setRestRemainingSec(0);
+        setRestStatus('DONE');
+        return;
+      }
+
+      restEndAtMsRef.current = now + nextRemainingMs;
+      const remaining = Math.min(REST_MAX_SEC, Math.max(1, Math.ceil(nextRemainingMs / 1000)));
+      const newTotal = Math.min(REST_MAX_SEC, Math.max(restTotalSecRef.current, remaining));
       restTotalSecRef.current = newTotal;
       setRestTotalSec(newTotal);
       setRestRemainingSec(remaining);
       setRestStatus('COUNTING');
       ensureRestTickRunning();
     },
-    [ensureRestTickRunning]
+    [ensureRestTickRunning, stopRestInterval]
   );
 
   const skipRestTimer = useCallback(() => {
@@ -1526,7 +1545,7 @@ export function useWorkoutStore() {
       setTLeadSec,
       setSetTarget,
       setRestDurationSec,
-      extendRestTimer,
+      adjustRestTimer,
       skipRestTimer,
       setRepTarget,
       updateExerciseName,
