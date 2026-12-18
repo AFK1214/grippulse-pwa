@@ -59,7 +59,9 @@ export function WheelPicker({
   const programmaticTargetRef = useRef<number | null>(null);
   const programmaticTimerRef = useRef<number | null>(null);
   const scrollDebounceRef = useRef<number | null>(null);
+  const snapFixTimerRef = useRef<number | null>(null);
   const rafRef = useRef<number | null>(null);
+  const isTouchingRef = useRef<boolean>(false);
   const didMountRef = useRef<boolean>(false);
   const suppressClickRef = useRef<boolean>(false);
   const suppressClickTimerRef = useRef<number | null>(null);
@@ -95,18 +97,48 @@ export function WheelPicker({
     }
   }, []);
 
-  const commitIndex = useCallback(
-    (rawIdx: number) => {
-      if (disabledRef.current) return;
+  const clearSnapFix = useCallback(() => {
+    if (snapFixTimerRef.current !== null) {
+      window.clearTimeout(snapFixTimerRef.current);
+      snapFixTimerRef.current = null;
+    }
+  }, []);
+
+  const settleAndCommit = useCallback(
+    (explicitIdx?: number) => {
+      const el = scrollRef.current;
       const list = optionsRef.current;
-      if (list.length === 0) return;
-      const idx = clampIndex(rawIdx, list.length);
+      if (!el || list.length === 0 || disabledRef.current) return;
+      if (isTouchingRef.current) return;
+
+      const idx = clampIndex(
+        explicitIdx ?? Math.round(el.scrollTop / ITEM_HEIGHT),
+        list.length
+      );
 
       if (programmaticTargetRef.current !== null) {
         if (idx !== programmaticTargetRef.current) {
           return;
         }
         clearProgrammaticLock();
+      }
+
+      // Self-heal mid-row stalls (e.g. iOS Safari momentum stopping at 25.4 * ITEM_HEIGHT)
+      const exactTop = idx * ITEM_HEIGHT;
+      if (Math.abs(el.scrollTop - exactTop) > 1) {
+        el.scrollTo({
+          top: exactTop,
+          behavior: getPrefersReducedMotion() ? 'auto' : 'smooth',
+        });
+        clearSnapFix();
+        snapFixTimerRef.current = window.setTimeout(() => {
+          snapFixTimerRef.current = null;
+          const currentEl = scrollRef.current;
+          if (!currentEl || isTouchingRef.current || disabledRef.current) return;
+          if (Math.abs(currentEl.scrollTop - exactTop) > 1) {
+            currentEl.scrollTop = exactTop;
+          }
+        }, 220);
       }
 
       setVisualIndex((prev) => (prev === idx ? prev : idx));
@@ -116,7 +148,7 @@ export function WheelPicker({
         onChangeRef.current(nextVal);
       }
     },
-    [clearProgrammaticLock]
+    [clearProgrammaticLock, clearSnapFix]
   );
 
   const scrollToIndex = useCallback(
@@ -125,6 +157,13 @@ export function WheelPicker({
       if (!el || optionsRef.current.length === 0) return;
       const idx = clampIndex(rawIdx, optionsRef.current.length);
       clearProgrammaticLock();
+      clearSnapFix();
+
+      if (behavior === 'auto') {
+        el.scrollTop = idx * ITEM_HEIGHT;
+        return;
+      }
+
       programmaticTargetRef.current = idx;
       programmaticTimerRef.current = window.setTimeout(() => {
         programmaticTargetRef.current = null;
@@ -136,7 +175,7 @@ export function WheelPicker({
         behavior,
       });
     },
-    [clearProgrammaticLock]
+    [clearProgrammaticLock, clearSnapFix]
   );
 
   // Initial synchronous positioning without jump animation
@@ -151,24 +190,26 @@ export function WheelPicker({
     }
   }, [options, propIndex, value]);
 
-  // Sync drum scroll position when value changes externally (presets, preset switch, max clamp)
+  // Sync drum scroll position ONLY on external value changes (presets, exercise switch, 10:00 clamp)
   useEffect(() => {
     const el = scrollRef.current;
     if (!el || options.length === 0) return;
+    if (value === lastCommittedValueRef.current || isTouchingRef.current) return;
+
+    lastCommittedValueRef.current = value;
+    setVisualIndex((prev) => (prev === propIndex ? prev : propIndex));
 
     const targetTop = propIndex * ITEM_HEIGHT;
-    const isOutOfSync = Math.abs(el.scrollTop - targetTop) > 1.5;
-
-    if (lastCommittedValueRef.current !== value || isOutOfSync) {
-      lastCommittedValueRef.current = value;
-      setVisualIndex((prev) => (prev === propIndex ? prev : propIndex));
-      if (isOutOfSync) {
-        scrollToIndex(propIndex, disabled || getPrefersReducedMotion() ? 'auto' : 'smooth');
-      }
+    if (Math.abs(el.scrollTop - targetTop) > 1.5) {
+      const farJump = Math.abs(targetTop - el.scrollTop) > ITEM_HEIGHT * 15;
+      scrollToIndex(
+        propIndex,
+        disabled || farJump || getPrefersReducedMotion() ? 'auto' : 'smooth'
+      );
     }
   }, [disabled, options.length, propIndex, scrollToIndex, value]);
 
-  // Native scrollsnapchanging / scrollsnapchange with rAF + scrollend + debounce fallback for Safari/Firefox
+  // Native scrollsnapchanging / scrollsnapchange + touch lifecycle + always-on settle watchdog
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
@@ -188,10 +229,34 @@ export function WheelPicker({
       return Number.isFinite(parsed) ? parsed : null;
     };
 
-    const handleUserGestureStart = () => {
-      if (programmaticTargetRef.current !== null) {
-        clearProgrammaticLock();
+    const scheduleSettleWatchdog = () => {
+      if (scrollDebounceRef.current !== null) {
+        window.clearTimeout(scrollDebounceRef.current);
       }
+      scrollDebounceRef.current = window.setTimeout(() => {
+        scrollDebounceRef.current = null;
+        settleAndCommit();
+      }, 140);
+    };
+
+    const handleUserGestureStart = () => {
+      clearProgrammaticLock();
+      clearSnapFix();
+    };
+
+    const handleTouchStart = () => {
+      isTouchingRef.current = true;
+      clearProgrammaticLock();
+      clearSnapFix();
+      if (scrollDebounceRef.current !== null) {
+        window.clearTimeout(scrollDebounceRef.current);
+        scrollDebounceRef.current = null;
+      }
+    };
+
+    const handleTouchEnd = () => {
+      isTouchingRef.current = false;
+      scheduleSettleWatchdog();
     };
 
     const handleSnapChanging = (event: Event) => {
@@ -202,12 +267,12 @@ export function WheelPicker({
 
     const handleSnapChange = (event: Event) => {
       const idx = readSnapIndex(event);
-      if (idx === null) return;
+      if (idx === null || isTouchingRef.current) return;
       if (scrollDebounceRef.current !== null) {
         window.clearTimeout(scrollDebounceRef.current);
         scrollDebounceRef.current = null;
       }
-      commitIndex(idx);
+      settleAndCommit(idx);
     };
 
     const handleScroll = () => {
@@ -219,26 +284,23 @@ export function WheelPicker({
         });
       }
 
-      if (!hasSnapChange) {
-        if (scrollDebounceRef.current !== null) {
-          window.clearTimeout(scrollDebounceRef.current);
-        }
-        scrollDebounceRef.current = window.setTimeout(() => {
-          scrollDebounceRef.current = null;
-          commitIndex(getClosestIdx());
-        }, 120);
+      if (!isTouchingRef.current) {
+        scheduleSettleWatchdog();
       }
     };
 
     const handleScrollEnd = () => {
+      if (isTouchingRef.current) return;
       if (scrollDebounceRef.current !== null) {
         window.clearTimeout(scrollDebounceRef.current);
         scrollDebounceRef.current = null;
       }
-      commitIndex(getClosestIdx());
+      settleAndCommit();
     };
 
-    el.addEventListener('touchstart', handleUserGestureStart, { passive: true });
+    el.addEventListener('touchstart', handleTouchStart, { passive: true });
+    el.addEventListener('touchend', handleTouchEnd, { passive: true });
+    el.addEventListener('touchcancel', handleTouchEnd, { passive: true });
     el.addEventListener('wheel', handleUserGestureStart, { passive: true });
     el.addEventListener('scroll', handleScroll, { passive: true });
     el.addEventListener('scrollend', handleScrollEnd);
@@ -251,7 +313,9 @@ export function WheelPicker({
     }
 
     return () => {
-      el.removeEventListener('touchstart', handleUserGestureStart);
+      el.removeEventListener('touchstart', handleTouchStart);
+      el.removeEventListener('touchend', handleTouchEnd);
+      el.removeEventListener('touchcancel', handleTouchEnd);
       el.removeEventListener('wheel', handleUserGestureStart);
       el.removeEventListener('scroll', handleScroll);
       el.removeEventListener('scrollend', handleScrollEnd);
@@ -269,16 +333,14 @@ export function WheelPicker({
         window.clearTimeout(scrollDebounceRef.current);
         scrollDebounceRef.current = null;
       }
-      if (programmaticTimerRef.current !== null) {
-        window.clearTimeout(programmaticTimerRef.current);
-        programmaticTimerRef.current = null;
-      }
+      clearSnapFix();
+      clearProgrammaticLock();
       if (suppressClickTimerRef.current !== null) {
         window.clearTimeout(suppressClickTimerRef.current);
         suppressClickTimerRef.current = null;
       }
     };
-  }, [clearProgrammaticLock, commitIndex]);
+  }, [clearProgrammaticLock, clearSnapFix, settleAndCommit]);
 
   const selectIndex = useCallback(
     (rawIdx: number) => {
@@ -299,6 +361,7 @@ export function WheelPicker({
     const el = scrollRef.current;
     if (!el) return;
     clearProgrammaticLock();
+    clearSnapFix();
     dragStateRef.current = {
       active: true,
       pointerId: e.pointerId,
@@ -430,8 +493,10 @@ export function WheelPicker({
                 selectIndex(idx);
               }}
             >
-              <span className="wheel-opt-num tabular">{opt.label}</span>
-              {opt.unit && <span className="wheel-opt-unit">{opt.unit}</span>}
+              <span className="wheel-option-inner">
+                <span className="wheel-opt-num tabular">{opt.label}</span>
+                {opt.unit && <span className="wheel-opt-unit">{opt.unit}</span>}
+              </span>
             </div>
           );
         })}
