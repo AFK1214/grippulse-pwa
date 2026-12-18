@@ -251,11 +251,46 @@ function loadPersistedHistory(): SetSummary[] {
     const raw = localStorage.getItem(HISTORY_STORAGE_KEY);
     if (!raw) return createSeededHistory();
     const parsed = JSON.parse(raw) as SetSummary[];
-    if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    if (Array.isArray(parsed)) return parsed;
   } catch {
     // Fallback to seeded data on corrupted storage
   }
   return createSeededHistory();
+}
+
+function createEmptySetSummary(
+  exerciseName: string,
+  mode: HardwareMode,
+  pulleyK: PulleyRatio,
+  tLeadSec: number,
+  repTarget: number
+): SetSummary {
+  const nowIso = new Date().toISOString();
+  return {
+    id: 'empty-set',
+    setNumber: 0,
+    setId: 0,
+    dateIso: nowIso,
+    displayDate: nowIso.slice(0, 10),
+    exerciseName,
+    mode,
+    pulleyK,
+    tLeadSec,
+    repTarget,
+    repsCompleted: 0,
+    executionScorePct: 0,
+    tutSec: 0,
+    avgAsiPct: 0,
+    peakPrelIndex: 0,
+    brakeCueCount: 0,
+    brakeCueReps: [],
+    asiAlertReps: [],
+    peakLeftN: 0,
+    peakRightN: 0,
+    syncSource: 'LIVE',
+    ackedVia0xA4: false,
+    reps: [],
+  };
 }
 
 interface ActiveRepAccumulator {
@@ -1073,10 +1108,15 @@ export function useWorkoutStore() {
         : latestFrame?.mode ?? presetModeOverride ?? 'A'
       : presetModeOverride ?? latestFrame?.mode ?? (simPreset === 'MODE_B' ? 'B' : 'A');
 
+  const emptySetFallback = useMemo(
+    () => createEmptySetSummary(exerciseName, activeMode, pulleyK, tLeadSec, repTarget),
+    [activeMode, exerciseName, pulleyK, repTarget, tLeadSec]
+  );
+
   const baseSelectedSet: SetSummary =
     workoutHistory.find((s) => s.id === selectedSetId) ??
     workoutHistory[0] ??
-    createSeededHistory()[0];
+    emptySetFallback;
 
   const selectedSet: SetSummary = useMemo(() => {
     if (!presetPdfOverrideActive) return baseSelectedSet;
@@ -1443,6 +1483,22 @@ export function useWorkoutStore() {
     setSelectedSetId(seeded[0].id);
   }, []);
 
+  const clearCachedHistory = useCallback(() => {
+    syncedReplayKeysRef.current.clear();
+    workoutHistoryRef.current = [];
+    setWorkoutHistory([]);
+    setSelectedSetId('');
+    setJustCompletedSetId(null);
+    setPresetPdfOverrideActive(false);
+    setBufferedFlashCount(0);
+    bleManagerRef.current?.clearFlashCacheBuffer();
+    try {
+      localStorage.setItem(HISTORY_STORAGE_KEY, '[]');
+    } catch {
+      // Ignore storage quota errors cleanly
+    }
+  }, []);
+
   const recordBackupTimestamp = useCallback(() => {
     const nowIso = new Date().toISOString();
     setLastBackupIso(nowIso);
@@ -1562,6 +1618,7 @@ export function useWorkoutStore() {
       skipToFatiguePhase,
       injectCorruptPacket,
       resetDemoHistory,
+      clearCachedHistory,
       recordBackupTimestamp,
       importWorkoutHistory,
     },

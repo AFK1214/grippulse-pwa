@@ -256,30 +256,32 @@ export default function App() {
 
             {/* Active 3-Tab Content Stage */}
             <main>
-              {activeTab === 'live' && (
-                <LiveTrainingTab
-                  store={store}
-                  onOpenPresetModal={() => {
-                    setPresetEverOpened(true);
-                    setPresetModalOpen(true);
-                  }}
-                  onOpenPdfModal={handleOpenPdfModal}
-                  onFinishToAnalytics={() => setActiveTab('analytics')}
-                />
-              )}
-              {activeTab !== 'live' && (
-                <Suspense fallback={null}>
-                  {activeTab === 'analytics' && (
-                    <AnalyticsTab store={store} onOpenPdfModal={handleOpenPdfModal} />
-                  )}
-                  {activeTab === 'sync' && (
-                    <SyncDevicesTab
-                      store={store}
-                      onSelectSetForAnalytics={() => setActiveTab('analytics')}
-                    />
-                  )}
-                </Suspense>
-              )}
+              <div key={activeTab} className="tab-stage-enter">
+                {activeTab === 'live' && (
+                  <LiveTrainingTab
+                    store={store}
+                    onOpenPresetModal={() => {
+                      setPresetEverOpened(true);
+                      setPresetModalOpen(true);
+                    }}
+                    onOpenPdfModal={handleOpenPdfModal}
+                    onFinishToAnalytics={() => setActiveTab('analytics')}
+                  />
+                )}
+                {activeTab !== 'live' && (
+                  <Suspense fallback={null}>
+                    {activeTab === 'analytics' && (
+                      <AnalyticsTab store={store} onOpenPdfModal={handleOpenPdfModal} />
+                    )}
+                    {activeTab === 'sync' && (
+                      <SyncDevicesTab
+                        store={store}
+                        onSelectSetForAnalytics={() => setActiveTab('analytics')}
+                      />
+                    )}
+                  </Suspense>
+                )}
+              </div>
             </main>
           </div>
         </div>

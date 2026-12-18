@@ -350,6 +350,11 @@ export class GripPulseBleManager {
     this.setStatus('DISCONNECTED', '20 Hz simulator stopped');
   }
 
+  public clearFlashCacheBuffer(): void {
+    this.simCachedSets = 0;
+    this.callbacks.onFlashCountChange(0);
+  }
+
   public disconnect(): void {
     this.stopAllTimers();
     if (this.device) {

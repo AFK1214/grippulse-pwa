@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import { DIALOG_CLOSEDBY_ANY, useModalDialog } from '../hooks/useModalDialog';
 import {
   formatShortDate,
@@ -20,6 +20,9 @@ import {
 } from '../utils/pdfExport';
 import { FileTextIcon, XIcon } from './Icons';
 
+const MIN_REPORT_SET_REPS = 4;
+const PDF_SHORT_FILTER_EVENT = 'grippulse:pdf-short-filter';
+
 interface PdfExportModalProps {
   store: WorkoutStore;
   open: boolean;
@@ -37,10 +40,17 @@ export function PdfExportModal({
 }: PdfExportModalProps) {
   const { language, workoutHistory, selectedSet, setSelectedSetId } = store;
   const t = TRANSLATIONS[language];
+  const [excludeShortSets, setExcludeShortSets] = useState(true);
   const dialogRef = useRef<HTMLDialogElement>(null);
+
+  const handleToggleShortSets = (next: boolean) => {
+    setExcludeShortSets(next);
+    window.dispatchEvent(new CustomEvent<boolean>(PDF_SHORT_FILTER_EVENT, { detail: next }));
+  };
   const titleId = useId();
   const selectId = useId();
   const dateInputId = useId();
+  const shortFilterId = useId();
 
   useModalDialog(dialogRef, open, onClose);
 
@@ -56,8 +66,9 @@ export function PdfExportModal({
 
   const windowSets = useMemo(() => {
     if (config.timeRange === 'single_set') return [];
-    return getSetsInDateWindow(workoutHistory, config.timeRange, config.anchorDate);
-  }, [config.anchorDate, config.timeRange, workoutHistory]);
+    const base = getSetsInDateWindow(workoutHistory, config.timeRange, config.anchorDate);
+    return excludeShortSets ? base.filter((s) => s.repsCompleted >= MIN_REPORT_SET_REPS) : base;
+  }, [config.anchorDate, config.timeRange, excludeShortSets, workoutHistory]);
 
   const windowCountsByExercise = useMemo(() => {
     const map = new Map<string, number>();
@@ -67,10 +78,26 @@ export function PdfExportModal({
     return map;
   }, [windowSets]);
 
-  const filteredSets = useMemo(
+  const rawFilteredSets = useMemo(
     () => filterSetsForPdfReport(workoutHistory, config, selectedSet),
     [config, selectedSet, workoutHistory]
   );
+
+  const filteredSets = useMemo(() => {
+    if (config.timeRange === 'single_set') return rawFilteredSets;
+    return excludeShortSets
+      ? rawFilteredSets.filter((s) => s.repsCompleted >= MIN_REPORT_SET_REPS)
+      : rawFilteredSets;
+  }, [config.timeRange, excludeShortSets, rawFilteredSets]);
+
+  const excludedShortCount = useMemo(() => {
+    if (config.timeRange === 'single_set') {
+      return excludeShortSets
+        ? workoutHistory.filter((s) => s.repsCompleted < MIN_REPORT_SET_REPS).length
+        : 0;
+    }
+    return rawFilteredSets.length - filteredSets.length;
+  }, [config.timeRange, excludeShortSets, filteredSets.length, rawFilteredSets.length, workoutHistory]);
 
   const pdfFilename = useMemo(
     () => buildPdfReportFilename(config, filteredSets, selectedSet, language),
@@ -399,6 +426,53 @@ export function PdfExportModal({
         </>
       )}
 
+      {/* Short-Set (< 4 reps) Filter Toggle */}
+      <label
+        htmlFor={shortFilterId}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '10px',
+          minHeight: '44px',
+          padding: '8px 12px',
+          borderRadius: '12px',
+          background: 'var(--bg-inset)',
+          border: '1px solid var(--border-subtle)',
+          cursor: 'pointer',
+        }}
+      >
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '9px', fontSize: 'var(--text-label)', fontWeight: 600, color: 'var(--text-primary)' }}>
+          <input
+            id={shortFilterId}
+            type="checkbox"
+            checked={excludeShortSets}
+            onChange={(e) => handleToggleShortSets(e.target.checked)}
+            style={{ width: '16px', height: '16px', accentColor: 'var(--color-brand)', cursor: 'pointer', flexShrink: 0 }}
+          />
+          <span>
+            {language === 'zh-Hant'
+              ? `排除短測試組（< ${MIN_REPORT_SET_REPS} 下）`
+              : `Exclude short test sets (< ${MIN_REPORT_SET_REPS} reps)`}
+          </span>
+        </span>
+        {excludeShortSets && excludedShortCount > 0 && (
+          <span
+            className="tabular"
+            style={{
+              fontSize: 'var(--text-caption)',
+              fontWeight: 700,
+              color: 'var(--color-warning-text)',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {language === 'zh-Hant'
+              ? `已排除 ${excludedShortCount} 組`
+              : `${excludedShortCount} excluded`}
+          </span>
+        )}
+      </label>
+
       {/* Live Summary / Empty-State Feedback */}
       {filteredSets.length > 0 ? (
         <div
@@ -475,6 +549,12 @@ export function PdfExportModal({
           <span>{t.pdfModalConfirm}</span>
         </button>
       </div>
+
+      <p style={{ margin: 0, fontSize: 'var(--text-caption)', color: 'var(--text-muted)', lineHeight: 1.4 }}>
+        {language === 'zh-Hant'
+          ? '提示：若列印預覽仍顯示網址或時間，請於列印視窗取消勾選「頁首與頁尾」。'
+          : 'Tip: If print preview still shows a URL or timestamp, uncheck "Headers and footers" in the print dialog.'}
+      </p>
     </dialog>
   );
 }

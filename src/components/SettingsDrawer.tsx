@@ -15,6 +15,7 @@ import {
   LayersIcon,
   RefreshCwIcon,
   SlidersIcon,
+  TrashIcon,
   XIcon,
 } from './Icons';
 
@@ -45,11 +46,14 @@ export function SettingsDrawer({ store }: SettingsDrawerProps) {
     tareCountdownSec,
     simPreset,
     lowBatterySim,
+    bufferedFlashCount,
+    workoutHistory,
     actions,
   } = store;
 
   const t = TRANSLATIONS[language];
   const [copyToast, setCopyToast] = useState(false);
+  const [confirmingClear, setConfirmingClear] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -400,11 +404,49 @@ export function SettingsDrawer({ store }: SettingsDrawerProps) {
               <button
                 type="button"
                 className="btn btn-surface btn-sm"
-                onClick={actions.resetDemoHistory}
+                onClick={() => {
+                  setConfirmingClear(false);
+                  actions.resetDemoHistory();
+                }}
               >
                 {t.resetHistory}
               </button>
+              <button
+                type="button"
+                className="btn btn-danger-subtle btn-sm"
+                disabled={workoutHistory.length === 0 && bufferedFlashCount === 0}
+                onClick={() => setConfirmingClear(true)}
+              >
+                <TrashIcon size={14} />
+                <span>{t.clearCacheBtn}</span>
+              </button>
             </div>
+
+            {confirmingClear && (workoutHistory.length > 0 || bufferedFlashCount > 0) && (
+              <div className="cache-confirm-bar disclosure-enter" role="alertdialog" aria-label={t.clearCacheBtn}>
+                <span className="cache-confirm-text">{t.clearCacheConfirmPrompt}</span>
+                <div className="cache-confirm-actions">
+                  <button
+                    type="button"
+                    className="btn btn-surface btn-compact"
+                    onClick={() => setConfirmingClear(false)}
+                  >
+                    {t.cancel}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-danger-solid btn-compact"
+                    onClick={() => {
+                      actions.clearCachedHistory();
+                      setConfirmingClear(false);
+                    }}
+                  >
+                    <TrashIcon size={14} />
+                    <span>{t.clearCacheConfirmBtn}</span>
+                  </button>
+                </div>
+              </div>
+            )}
 
             <div className="metric-grid-3 tabular" style={{ gap: '8px' }}>
               <div className="stat-tile" style={{ padding: '9px' }}>

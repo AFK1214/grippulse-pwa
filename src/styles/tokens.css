@@ -1,0 +1,67 @@
+/* ============================================================================
+   GripPulse Single Source of Truth — Design Tokens (.stitch/DESIGN.md)
+   ============================================================================ */
+:root {
+  color-scheme: dark;
+
+  /* Surface Elevation Hierarchy & Crisp Hairline Borders (No pure #000000) */
+  --bg-base: #090d16;
+  --bg-inset: #0d1320;
+  --bg-surface: #111827;
+  --bg-elevated: #1a2438;
+  --bg-hover: #24324b;
+
+  --border-subtle: rgba(148, 163, 184, 0.14);
+  --border-strong: rgba(148, 163, 184, 0.28);
+  --shadow-card: 0 8px 24px rgba(2, 6, 23, 0.36);
+  --shadow-cta-subtle: 0 1px 2px rgba(2, 6, 23, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+
+  /* Text Hierarchy */
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+
+  /* 1 Core Brand Primary (Converged from #22c55e / #10b981 / #4ade80 / #86efac) */
+  --color-brand: #10b981;
+  --color-brand-hover: #34d399;
+  --color-brand-ink: #032219;
+  --color-brand-tint: rgba(16, 185, 129, 0.14);
+  --color-brand-border: rgba(16, 185, 129, 0.42);
+  --color-brand-text: #6ee7b7;
+
+  /* Bilateral Biomechanical Contrast (Left vs Right) */
+  --color-left: #38bdf8;
+  --color-left-tint: rgba(56, 189, 248, 0.14);
+  --color-left-border: rgba(56, 189, 248, 0.4);
+  --color-left-text: #7dd3fc;
+
+  --color-right: #f59e0b;
+  --color-right-tint: rgba(245, 158, 11, 0.14);
+  --color-right-border: rgba(245, 158, 11, 0.42);
+  --color-right-text: #fcd34d;
+
+  /* Three-State Biomechanical Semantics (Balanced / Warning / Brake) */
+  --color-balanced: var(--color-brand);
+  --color-balanced-tint: var(--color-brand-tint);
+  --color-balanced-border: var(--color-brand-border);
+
+  --color-warning: #f59e0b;
+  --color-warning-tint: rgba(245, 158, 11, 0.14);
+  --color-warning-border: rgba(245, 158, 11, 0.44);
+  --color-warning-text: #fcd34d;
+
+  --color-brake: #ef4444;
+  --color-brake-fill: #dc2626;
+  --color-brake-hover: #ef4444;
+  --color-brake-ink: #ffffff;
+  --color-brake-tint: rgba(239, 68, 68, 0.14);
+  --color-brake-border: rgba(239, 68, 68, 0.44);
+  --color-brake-text: #fca5a5;
+
+  /* Arm's-Length Gym Type Scale */
+  --text-caption: 12px;
+  --text-label: 13px;
+  --text-body: 14px;
+  --text-metric-md: clamp(24px, 6.2vw, 32px);
+  --text-metric-hero: 64px;
+}

@@ -2,7 +2,14 @@ import { BIOMECHANICS } from '../../ble/gattCodec';
 import { toVectorExerciseId, type ExerciseId } from '../../data/exercisePresets';
 import { TRANSLATIONS } from '../../i18n/translations';
 import type { WorkoutStore } from '../../store/useWorkoutStore';
-import { ActivityIcon, CheckCircleIcon, ShieldCheckIcon, ZapIcon } from '../Icons';
+import {
+  ActivityIcon,
+  BluetoothIcon,
+  CheckCircleIcon,
+  ExternalLinkIcon,
+  ShieldCheckIcon,
+  ZapIcon,
+} from '../Icons';
 
 interface HumanBalanceAvatarProps {
   store: WorkoutStore;
@@ -112,16 +119,24 @@ function SplitTorso({
 export function HumanBalanceAvatar({ store }: HumanBalanceAvatarProps) {
   const {
     language,
+    bleSupport,
     connectionStatus,
     latestFrame,
     activeMode,
     selectedPreset,
     primaryZone,
+    actions,
   } = store;
   const t = TRANSLATIONS[language];
 
   const isModeB = activeMode === 'B';
+  const isConnecting = connectionStatus === 'CONNECTING';
+  const isDisconnectedStandby = connectionStatus === 'DISCONNECTED' || isConnecting;
   const isStreaming = connectionStatus === 'BLE_LIVE' || connectionStatus === 'SIMULATOR';
+  const currentHref = typeof window !== 'undefined' ? window.location.href : '';
+  const bluefyUrl = currentHref
+    ? `bluefy://open?url=${encodeURIComponent(currentHref)}`
+    : 'bluefy://';
   const exerciseId = toVectorExerciseId(selectedPreset.id);
 
   const fL = latestFrame?.forceLeftN ?? 0;
@@ -666,19 +681,91 @@ export function HumanBalanceAvatar({ store }: HumanBalanceAvatarProps) {
         />
       </svg>
 
-      <div className="coaching-pill" role="status" aria-live="polite" aria-atomic="true">
-        <div className="coaching-headline-row" style={{ color: statusColor }}>
-          {isLeftBehind || isRightBehind ? (
-            <ZapIcon size={18} />
-          ) : isBalanced ? (
-            <CheckCircleIcon size={18} />
-          ) : (
-            <ActivityIcon size={17} />
-          )}
-          <div className="coaching-headline">{headline}</div>
+      {isDisconnectedStandby ? (
+        <div className="standby-instrument-card" role="status" aria-live="polite" aria-atomic="true">
+          <div className="standby-card-head">
+            <span className="standby-beacon-slot">
+              <span
+                className={`standby-beacon lg ${isConnecting ? 'is-scanning' : ''}`}
+                aria-hidden="true"
+              >
+                <span className="standby-beacon-ring" />
+                <span className="standby-beacon-core" />
+              </span>
+            </span>
+            <div className="standby-card-copy">
+              <div className="standby-card-title">
+                {isConnecting
+                  ? t.scanningGripPulse
+                  : language === 'zh-Hant'
+                  ? '等待 GripPulse 藍牙訊號'
+                  : 'Awaiting GripPulse Telemetry'}
+              </div>
+              <div className="standby-card-sub">
+                {language === 'zh-Hant'
+                  ? isModeB
+                    ? '模式 B · 請開啟雙手套電源並配對主機，或先啟用 20 Hz 模擬訓練。'
+                    : '模式 A · 請開啟雙手套並插妥雷射插銷，再配對 ESP32-C3 主機。'
+                  : isModeB
+                  ? 'Mode B · Power on L/R gloves to pair, or launch the 20 Hz Demo below.'
+                  : 'Mode A · Power on L/R gloves and seat laser pin, then pair ESP32-C3.'}
+              </div>
+            </div>
+          </div>
+
+          <div className="standby-card-actions">
+            {bleSupport.isSupported ? (
+              <button
+                type="button"
+                className="btn btn-connect btn-sm standby-pair-btn"
+                disabled={isConnecting}
+                onClick={() => void actions.connectBle()}
+              >
+                <BluetoothIcon size={15} />
+                <span>{isConnecting ? t.scanningGripPulse : t.connectBleBtn}</span>
+              </button>
+            ) : bleSupport.isIos ? (
+              <a
+                href={bluefyUrl}
+                className="btn btn-connect btn-sm standby-pair-btn btn-link-reset"
+              >
+                <ExternalLinkIcon size={15} />
+                <span>{t.openInBluefyConnect}</span>
+              </a>
+            ) : (
+              <button
+                type="button"
+                className="btn btn-connect btn-sm standby-pair-btn"
+                onClick={() => store.setDrawerOpen(true)}
+              >
+                <BluetoothIcon size={15} />
+                <span>{t.connectBleBtn}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              className="btn btn-surface btn-sm"
+              onClick={actions.startDemoWorkout}
+            >
+              <span>{t.tryDemoWorkout}</span>
+            </button>
+          </div>
         </div>
-        <div className="coaching-sub">{subline}</div>
-      </div>
+      ) : (
+        <div className="coaching-pill" role="status" aria-live="polite" aria-atomic="true">
+          <div className="coaching-headline-row" style={{ color: statusColor }}>
+            {isLeftBehind || isRightBehind ? (
+              <ZapIcon size={18} />
+            ) : isBalanced ? (
+              <CheckCircleIcon size={18} />
+            ) : (
+              <ActivityIcon size={17} />
+            )}
+            <div className="coaching-headline">{headline}</div>
+          </div>
+          <div className="coaching-sub">{subline}</div>
+        </div>
+      )}
 
       {isModeB && (
         <div

@@ -25,6 +25,7 @@ export function AnalyticsTab({ store, onOpenPdfModal }: AnalyticsTabProps) {
   const t = TRANSLATIONS[language];
 
   const selectedIsModeB = selectedSet.mode === 'B';
+  const hasHistory = workoutHistory.length > 0;
   const pdfFilenamePreview = buildPdfFilename(selectedSet, language);
 
   const repPlainSummary = useMemo(() => {
@@ -141,18 +142,23 @@ export function AnalyticsTab({ store, onOpenPdfModal }: AnalyticsTabProps) {
         <div className="live-strip-row">
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: 0 }}>
             <h2 className="card-kicker">
-              {language === 'zh-Hant'
+              {!hasHistory
+                ? t.analyticsNoRecords
+                : language === 'zh-Hant'
                 ? `第 ${selectedSet.setNumber} 組 · ${translateExercise(selectedSet.exerciseName, language)}`
                 : `Set #${selectedSet.setNumber} · ${selectedSet.exerciseName}`}
             </h2>
-            <span className={`mode-chip ${selectedIsModeB ? 'mode-b' : 'mode-a'}`}>
-              {language === 'zh-Hant' ? `模式 ${selectedSet.mode}` : `Mode ${selectedSet.mode}`}
-            </span>
+            {hasHistory && (
+              <span className={`mode-chip ${selectedIsModeB ? 'mode-b' : 'mode-a'}`}>
+                {language === 'zh-Hant' ? `模式 ${selectedSet.mode}` : `Mode ${selectedSet.mode}`}
+              </span>
+            )}
           </div>
 
           <button
             type="button"
             className="btn btn-connect btn-sm"
+            disabled={!hasHistory}
             title={`${t.pdfFilenameLabel}: ${pdfFilenamePreview}.pdf`}
             onClick={() => onOpenPdfModal(selectedSet.id)}
           >
@@ -183,22 +189,30 @@ export function AnalyticsTab({ store, onOpenPdfModal }: AnalyticsTabProps) {
             <span className="stat-lbl">{t.scoreLabel}</span>
             <span
               className="stat-val"
-              style={{ color: selectedSet.executionScorePct >= 90 ? '#4ADE80' : '#FDBA74' }}
+              style={
+                hasHistory
+                  ? { color: selectedSet.executionScorePct >= 90 ? '#4ADE80' : '#FDBA74' }
+                  : undefined
+              }
             >
-              {selectedSet.executionScorePct}%
+              {hasHistory ? `${selectedSet.executionScorePct}%` : '—'}
             </span>
           </div>
           <div className="stat-tile">
             <span className="stat-lbl">{t.tutLabel}</span>
-            <span className="stat-val">{selectedSet.tutSec.toFixed(1)}s</span>
+            <span className="stat-val">{hasHistory ? `${selectedSet.tutSec.toFixed(1)}s` : '—'}</span>
           </div>
           <div className="stat-tile">
             <span className="stat-lbl">{t.avgAsiLabel}</span>
             <span
               className="stat-val"
-              style={{ color: selectedSet.avgAsiPct > 15 ? '#FDA4AF' : '#4ADE80' }}
+              style={
+                hasHistory
+                  ? { color: selectedSet.avgAsiPct > 15 ? '#FDA4AF' : '#4ADE80' }
+                  : undefined
+              }
             >
-              {selectedSet.avgAsiPct.toFixed(1)}%
+              {hasHistory ? `${selectedSet.avgAsiPct.toFixed(1)}%` : '—'}
             </span>
           </div>
         </div>

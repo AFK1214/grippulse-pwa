@@ -347,10 +347,10 @@ export function LiveTrainingTab({
           {restStatus === 'COUNTING' ? (
             <>
               <div className="rest-timer-top">
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '7px', fontSize: '12.5px', fontWeight: 700, color: '#7DD3FC' }}>
+                <span className="rest-timer-status is-counting">
                   <ClockIcon size={15} />
                   <span>{t.restCountdownLabel}</span>
-                  <strong className="mono" style={{ fontSize: '16px', color: 'var(--text-primary)' }}>
+                  <strong className="mono rest-timer-clock">
                     {formatSetTimer(restRemainingSec)}
                   </strong>
                 </span>
@@ -395,7 +395,7 @@ export function LiveTrainingTab({
             </>
           ) : (
             <div className="rest-timer-top">
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '7px', fontSize: '12.5px', fontWeight: 700, color: '#86EFAC' }}>
+              <span className="rest-timer-status is-done">
                 <CheckCircleIcon size={15} />
                 <span>{t.restDoneMsg}</span>
               </span>
@@ -427,8 +427,7 @@ export function LiveTrainingTab({
             ) : bleSupport.isIos ? (
               <a
                 href={bluefyUrl}
-                className="btn btn-pill-lg btn-connect"
-                style={{ textDecoration: 'none' }}
+                className="btn btn-pill-lg btn-connect btn-link-reset"
               >
                 <ExternalLinkIcon size={18} />
                 <span>{t.openInBluefyConnect}</span>
@@ -468,8 +467,7 @@ export function LiveTrainingTab({
         <div className="cockpit-btn-row">
           <button
             type="button"
-            className="btn btn-surface"
-            style={{ minHeight: '50px', borderRadius: '999px', padding: '0 18px' }}
+            className="btn btn-surface btn-pause-pill"
             onClick={actions.pauseResumeSet}
           >
             {hudSnapshot.isPaused ? <PlayIcon size={16} /> : <PauseIcon size={16} />}
@@ -548,9 +546,8 @@ export function LiveTrainingTab({
               <span>{t.planRestLabel}</span>
             </span>
             <span
-              className="wheel-group-val mono"
+              className={`wheel-group-val mono ${restDurationSec === 0 ? 'is-muted' : 'is-active'}`}
               data-plan-rest-value="true"
-              style={{ color: restDurationSec === 0 ? '#94A3B8' : '#7DD3FC' }}
             >
               {restDurationSec === 0 ? t.restOffShort : formatSetTimer(restDurationSec)}
             </span>
@@ -589,8 +586,7 @@ export function LiveTrainingTab({
 
       <div className="plan-rest-row">
         <span
-          className="plan-rest-hint"
-          style={restMins >= 10 ? { color: '#FDBA74', fontWeight: 700 } : undefined}
+          className={`plan-rest-hint ${restMins >= 10 ? 'is-warn' : ''}`}
         >
           {restMins >= 10 ? t.restMaxLockedNote : t.wheelSwipeHint}
         </span>
@@ -616,14 +612,14 @@ export function LiveTrainingTab({
       {/* iOS Safari / Unsupported WebBLE Handoff Card */}
       {!bleSupport.isSupported && connectionStatus === 'DISCONNECTED' && (
         <div className="compat-card">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 700, color: '#FECDD3' }}>
+          <div className="compat-card-title">
             <AlertTriangleIcon size={17} />
             <span>{bleSupport.isIos ? t.iosHandoffTitle : t.browserHandoffTitle}</span>
           </div>
           <div>{bleSupport.isIos ? t.iosHandoffDesc : t.browserHandoffDesc}</div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+          <div className="compat-card-actions">
             {bleSupport.isIos && (
-              <a href={bluefyUrl} className="btn btn-start btn-sm" style={{ textDecoration: 'none' }}>
+              <a href={bluefyUrl} className="btn btn-start btn-sm btn-link-reset">
                 <ExternalLinkIcon size={15} />
                 <span>{t.openInBluefy}</span>
               </a>
@@ -638,7 +634,7 @@ export function LiveTrainingTab({
             </button>
           </div>
           {copyToastVisible && (
-            <div role="status" aria-live="polite" style={{ fontSize: '11.5px', fontWeight: 700, color: '#86EFAC' }}>
+            <div role="status" aria-live="polite" className="compat-copy-toast">
               {t.linkCopiedToast}
             </div>
           )}
@@ -655,28 +651,38 @@ export function LiveTrainingTab({
           VIEW A: SIMPLE VISUAL MODE (Circular Ring, Human Avatar, Cable Tempo)
           ===================================================================== */}
       {viewMode === 'simple' ? (
-        <div className="bento-simple">
+        <div key="view-simple" className="bento-simple view-stage-enter">
           {/* Hero Rep Ring Card */}
           <section className={`hero-cockpit ${cockpitStateClass}`}>
             <div className="hero-cockpit-led" aria-hidden="true" />
 
             <div className="card-kicker-row">
               <h2 className="card-kicker">{setStatusText}</h2>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <span className="phase-pill">{phaseLabel}</span>
+              <div className="cockpit-kicker-pills">
+                {connectionStatus === 'DISCONNECTED' || isConnecting ? (
+                  <span className="standby-pill-badge">
+                    <span
+                      className={`standby-beacon ${isConnecting ? 'is-scanning' : ''}`}
+                      aria-hidden="true"
+                    >
+                      <span className="standby-beacon-ring" />
+                      <span className="standby-beacon-core" />
+                    </span>
+                    <span>
+                      {isConnecting
+                        ? language === 'zh-Hant'
+                          ? '掃描藍牙中...'
+                          : 'Scanning BLE...'
+                        : language === 'zh-Hant'
+                        ? '待機 · 等待藍牙'
+                        : 'Standby · BLE'}
+                    </span>
+                  </span>
+                ) : (
+                  <span className="phase-pill">{phaseLabel}</span>
+                )}
                 {hudSnapshot.setActive && (
-                  <span
-                    className="mono"
-                    style={{
-                      fontSize: '11.5px',
-                      fontWeight: 700,
-                      color: '#7DD3FC',
-                      padding: '4px 9px',
-                      borderRadius: '999px',
-                      background: 'var(--accent-sky-soft)',
-                      border: '1px solid var(--accent-sky-border)',
-                    }}
-                  >
+                  <span className="mono tut-pill">
                     {formatSetTimer(hudSnapshot.tutSec)}
                   </span>
                 )}
@@ -693,16 +699,16 @@ export function LiveTrainingTab({
               >
                 <defs>
                   <linearGradient id="cockpitGradSky" x1="0%" y1="0%" x2="100%" y2="0%">
-                    <stop offset="0%" stopColor="#38BDF8" />
-                    <stop offset="100%" stopColor="#6366F1" />
+                    <stop offset="0%" stopColor="var(--color-left)" />
+                    <stop offset="100%" stopColor="var(--color-brand)" />
                   </linearGradient>
                   <linearGradient id="cockpitGradGreen" x1="0%" y1="0%" x2="100%" y2="0%">
-                    <stop offset="0%" stopColor="#10B981" />
-                    <stop offset="100%" stopColor="#38BDF8" />
+                    <stop offset="0%" stopColor="var(--color-brand)" />
+                    <stop offset="100%" stopColor="var(--color-left)" />
                   </linearGradient>
                   <linearGradient id="cockpitGradRose" x1="0%" y1="0%" x2="100%" y2="0%">
-                    <stop offset="0%" stopColor="#F43F5E" />
-                    <stop offset="100%" stopColor="#F59E0B" />
+                    <stop offset="0%" stopColor="var(--color-brake)" />
+                    <stop offset="100%" stopColor="var(--color-warning)" />
                   </linearGradient>
                 </defs>
 
@@ -713,7 +719,7 @@ export function LiveTrainingTab({
                     y1={tk.y1}
                     x2={tk.x2}
                     y2={tk.y2}
-                    stroke={tk.major ? 'rgba(248,250,252,0.34)' : 'rgba(148,163,184,0.16)'}
+                    stroke={tk.major ? 'var(--border-strong)' : 'var(--border-subtle)'}
                     strokeWidth={tk.major ? '1.6' : '1'}
                     strokeLinecap="round"
                   />
@@ -722,7 +728,7 @@ export function LiveTrainingTab({
                 <path
                   d={arcPath}
                   fill="none"
-                  stroke="rgba(148, 163, 184, 0.14)"
+                  stroke="var(--border-subtle)"
                   strokeWidth="13"
                   strokeLinecap="round"
                 />
@@ -731,12 +737,12 @@ export function LiveTrainingTab({
                   d={arcPath}
                   fill="none"
                   stroke={`url(#${ringGradId})`}
-                  strokeOpacity="0.22"
+                  strokeOpacity="0.18"
                   strokeWidth="20"
                   strokeLinecap="round"
                   strokeDasharray={arcLen}
                   strokeDashoffset={strokeDashoffset}
-                  style={{ transition: 'stroke-dashoffset 220ms cubic-bezier(0.22, 1, 0.36, 1)' }}
+                  className="cockpit-arc-progress"
                 />
 
                 <path
@@ -747,7 +753,7 @@ export function LiveTrainingTab({
                   strokeLinecap="round"
                   strokeDasharray={arcLen}
                   strokeDashoffset={strokeDashoffset}
-                  style={{ transition: 'stroke-dashoffset 220ms cubic-bezier(0.22, 1, 0.36, 1)' }}
+                  className="cockpit-arc-progress"
                 />
 
                 <text
@@ -756,7 +762,7 @@ export function LiveTrainingTab({
                   textAnchor="middle"
                   fontSize="66"
                   fontWeight="800"
-                  fill="#F8FAFC"
+                  fill="var(--text-primary)"
                   className="display-num"
                 >
                   {repDisplay}
@@ -768,8 +774,8 @@ export function LiveTrainingTab({
                   width="92"
                   height="24"
                   rx="12"
-                  fill="#1E293B"
-                  stroke="rgba(148, 163, 184, 0.25)"
+                  fill="var(--bg-elevated)"
+                  stroke="var(--border-strong)"
                 />
                 <text
                   x={cx}
@@ -777,7 +783,7 @@ export function LiveTrainingTab({
                   textAnchor="middle"
                   fontSize="11.5"
                   fontWeight="700"
-                  fill="#CBD5E1"
+                  fill="var(--text-secondary)"
                   className="tabular"
                 >
                   {targetSubline}
@@ -799,12 +805,8 @@ export function LiveTrainingTab({
 
             {postSetSummary && (
               <section
-                className="bento-card"
-                style={{
-                  padding: '16px 18px',
-                  gap: '10px',
-                  borderColor: postSetSummary.isFresh ? 'var(--accent-green-border)' : 'var(--border-subtle)',
-                }}
+                key={postSetSummary.isFresh ? `recap-fresh-${latestSet.id}` : 'recap-latest'}
+                className={`bento-card recap-card recap-enter ${postSetSummary.isFresh ? 'is-fresh' : ''}`}
               >
                 <div className="card-kicker-row">
                   <h2 className="card-kicker">
@@ -823,37 +825,37 @@ export function LiveTrainingTab({
                   </button>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true" style={{ flexShrink: 0 }}>
-                    <circle cx="24" cy="24" r={scoreRingR} fill="none" stroke="rgba(148, 163, 184, 0.16)" strokeWidth="4.5" />
+                <div className="recap-body">
+                  <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true" className="recap-ring-svg">
+                    <circle cx="24" cy="24" r={scoreRingR} fill="none" stroke="var(--border-subtle)" strokeWidth="4.5" />
                     <circle
                       cx="24"
                       cy="24"
                       r={scoreRingR}
                       fill="none"
-                      stroke={postSetSummary.score >= 88 ? '#10B981' : '#F59E0B'}
+                      stroke={postSetSummary.score >= 88 ? 'var(--color-brand)' : 'var(--color-warning)'}
                       strokeWidth="4.5"
                       strokeLinecap="round"
                       strokeDasharray={scoreRingCirc}
                       strokeDashoffset={scoreRingOffset}
                       transform="rotate(-90 24 24)"
                     />
-                    <text x="24" y="28" textAnchor="middle" fontSize="12" fontWeight="800" fill="#F8FAFC" className="display-num">
+                    <text x="24" y="28" textAnchor="middle" fontSize="12" fontWeight="800" fill="var(--text-primary)" className="display-num">
                       {postSetSummary.score}%
                     </text>
                   </svg>
 
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', minWidth: 0 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  <div className="recap-meta">
+                    <div className="recap-title-row">
                       <span className={`tier-pill ${postSetSummary.tierClass}`}>
                         <TrophyIcon size={12} />
                         <span>{postSetSummary.tierLabel}</span>
                       </span>
-                      <span style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 600 }}>
+                      <span className="recap-sub">
                         {postSetSummary.exercise} · {postSetSummary.reps} {t.repsUnit}
                       </span>
                     </div>
-                    <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-secondary)' }}>
+                    <div className="recap-takeaway">
                       {postSetSummary.takeaway}
                     </div>
                   </div>
@@ -866,7 +868,7 @@ export function LiveTrainingTab({
         /* ===================================================================
            VIEW B: DETAILED DATA MODE (Quantitative Cards + Collapsible Params)
            =================================================================== */
-        <div className="bento-detailed">
+        <div key="view-detailed" className="bento-detailed view-stage-enter">
           {!hudSnapshot.setActive && (
             <section className="bento-card span-12">
               <div className="card-kicker-row">
@@ -878,7 +880,7 @@ export function LiveTrainingTab({
           )}
 
           <section className={`bento-card ${isModeB ? 'span-12' : 'span-7'}`}>
-            <div className="card-kicker-row" style={{ flexWrap: 'wrap' }}>
+            <div className="card-kicker-row is-wrap">
               <h2 className="card-kicker">{t.bilateralForceHeading}</h2>
               <span className={`zone-hint-pill ${primaryZone === 'A' ? 'zone-a' : 'zone-b'}`}>
                 {t.primaryZonePrefix}: {primaryZone === 'A' ? t.zoneAPull : t.zoneBPush}
@@ -899,25 +901,24 @@ export function LiveTrainingTab({
             <div className="metric-grid-3">
               <div className="stat-tile">
                 <span className="stat-lbl">{t.leftForce}</span>
-                <span className="stat-val" style={{ color: '#38BDF8' }}>
+                <span className="stat-val val-left">
                   {fL.toFixed(1)}{' '}
-                  <span style={{ fontSize: '13px', fontWeight: 600 }}>N</span>
+                  <span className="stat-unit">N</span>
                 </span>
               </div>
 
               <div className="stat-tile">
                 <span className="stat-lbl">{t.rightForce}</span>
-                <span className="stat-val" style={{ color: '#FB923C' }}>
+                <span className="stat-val val-right">
                   {fR.toFixed(1)}{' '}
-                  <span style={{ fontSize: '13px', fontWeight: 600 }}>N</span>
+                  <span className="stat-unit">N</span>
                 </span>
               </div>
 
               <div className={`stat-tile ${asiAlert ? 'alert' : ''}`}>
                 <span className="stat-lbl">{t.signedAsi}</span>
                 <span
-                  className="stat-val"
-                  style={{ color: asiAlert ? '#FDA4AF' : '#4ADE80' }}
+                  className={`stat-val ${asiAlert ? 'val-brake' : 'val-balanced'}`}
                 >
                   {asiPct > 0 ? `+${asiPct.toFixed(1)}%` : `${asiPct.toFixed(1)}%`}
                 </span>
@@ -925,23 +926,8 @@ export function LiveTrainingTab({
             </div>
 
             {(hapticLeft || hapticRight) && (
-              <div
-                style={{
-                  padding: '10px 14px',
-                  borderRadius: '12px',
-                  background: 'var(--accent-rose-soft)',
-                  border: '1px solid var(--accent-rose-border)',
-                  color: '#FECDD3',
-                  fontSize: '12px',
-                  fontWeight: 700,
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  gap: '8px',
-                  flexWrap: 'wrap',
-                }}
-              >
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+              <div className="live-haptic-banner">
+                <span className="live-inline-icon-text">
                   <ZapIcon size={14} />
                   <span>{t.hapticTriggeredBanner}</span>
                 </span>
@@ -949,16 +935,13 @@ export function LiveTrainingTab({
               </div>
             )}
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
-              <div
-                className="tabular"
-                style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', fontWeight: 700 }}
-              >
-                <span style={{ color: '#38BDF8' }}>
+            <div className="live-meter-block">
+              <div className="tabular live-meter-head">
+                <span className="live-tone-left">
                   {language === 'zh-Hant' ? '左' : 'L'} {leftSharePct.toFixed(1)}%
                 </span>
-                <span style={{ color: 'var(--text-muted)' }}>{t.limit15Label}</span>
-                <span style={{ color: '#FB923C' }}>
+                <span className="live-tone-muted">{t.limit15Label}</span>
+                <span className="live-tone-right">
                   {language === 'zh-Hant' ? '右' : 'R'} {rightSharePct.toFixed(1)}%
                 </span>
               </div>
@@ -967,27 +950,17 @@ export function LiveTrainingTab({
                   className="balance-left"
                   style={{ transform: `scaleX(${Math.max(0, Math.min(1, leftSharePct / 100)).toFixed(4)})` }}
                 />
-                <div className="limit-tick" style={{ left: '45.95%' }} />
-                <div className="limit-tick" style={{ left: '54.05%' }} />
+                <div className="limit-tick is-left" />
+                <div className="limit-tick is-right" />
               </div>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
-              <div
-                className="tabular"
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  gap: '8px',
-                  flexWrap: 'wrap',
-                }}
-              >
-                <span style={{ color: '#4ADE80' }}>
+            <div className="live-meter-block">
+              <div className="tabular live-meter-head is-zone">
+                <span className="live-tone-brand">
                   {t.zoneAPull}: {zoneAPullPct}%
                 </span>
-                <span style={{ color: '#A5B4FC' }}>
+                <span className="live-tone-secondary">
                   {t.zoneBPush}: {zoneBPushPct}%
                 </span>
               </div>
@@ -1012,19 +985,19 @@ export function LiveTrainingTab({
             </button>
 
             {showAdvDist && (
-              <div className="accordion-panel">
-                <div className="tabular" style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
-                  <span style={{ color: 'var(--text-muted)', fontWeight: 700 }}>{t.totalForceLabel}</span>
-                  <strong style={{ color: 'var(--text-primary)' }}>{totalF.toFixed(1)} N</strong>
+              <div className="accordion-panel disclosure-enter">
+                <div className="tabular accordion-kv-row">
+                  <span className="accordion-kv-lbl">{t.totalForceLabel}</span>
+                  <strong className="live-tone-primary">{totalF.toFixed(1)} N</strong>
                 </div>
-                <div className="tabular" style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
-                  <span style={{ color: 'var(--text-muted)', fontWeight: 700 }}>{t.repsUnit}</span>
-                  <strong style={{ color: '#7DD3FC' }}>
+                <div className="tabular accordion-kv-row">
+                  <span className="accordion-kv-lbl">{t.repsUnit}</span>
+                  <strong className="live-tone-left-soft">
                     {hudSnapshot.repsCompleted} / {repTarget > 0 ? repTarget : t.openSetLabel}
                   </strong>
                 </div>
                 {latestFrame && (
-                  <div className="mono" style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11.5px', color: '#4ADE80' }}>
+                  <div className="mono accordion-kv-crc">
                     <span>{t.crcOk}</span>
                     <span>#{latestFrame.seq}</span>
                   </div>
@@ -1033,20 +1006,7 @@ export function LiveTrainingTab({
             )}
 
             {isModeB && (
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  padding: '10px 12px',
-                  borderRadius: '12px',
-                  background: 'var(--accent-violet-soft)',
-                  border: '1px solid var(--accent-violet-border)',
-                  fontSize: '12px',
-                  color: '#DDD6FE',
-                  lineHeight: 1.45,
-                }}
-              >
+              <div className="live-mode-b-notice">
                 <ShieldCheckIcon size={16} />
                 <span>{t.modeBNotice}</span>
               </div>
@@ -1058,14 +1018,14 @@ export function LiveTrainingTab({
             <section className="bento-card span-5">
               <div className="card-kicker-row">
                 <h2 className="card-kicker">{t.modeAKinematicsHeading}</h2>
-                <span className="mono" style={{ fontSize: '11.5px', color: '#7DD3FC', fontWeight: 700 }}>
+                <span className="mono kinematics-chip">
                   VL53L1X · k={effPulleyK}
                 </span>
               </div>
 
               <div className="kinematics-split">
                 <div className="stack-column-box">
-                  <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textAlign: 'center' }}>
+                  <span className="stack-column-lbl">
                     {t.stackColumnLabel}
                   </span>
                   <div className="stack-track">
@@ -1074,22 +1034,22 @@ export function LiveTrainingTab({
                       style={{ transform: `scaleY(${Math.max(0.04, Math.min(1, heightPct / 100)).toFixed(4)})` }}
                     />
                   </div>
-                  <span className="display-num" style={{ fontSize: '20px', fontWeight: 800, color: '#7DD3FC' }}>
-                    {heightMm} <span style={{ fontSize: '12px', fontWeight: 600 }}>mm</span>
+                  <span className="display-num stack-column-val">
+                    {heightMm} <span className="stack-column-unit">mm</span>
                   </span>
                 </div>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', justifyContent: 'center' }}>
+                <div className="kinematics-stats-col">
                   <div className={`stat-tile ${brakeActive ? 'brake' : ''}`}>
                     <span className="stat-lbl">{t.vHandleLabel}</span>
-                    <span className="stat-val" style={{ color: brakeActive ? '#FDBA74' : 'var(--text-primary)' }}>
-                      {velHandleMs.toFixed(2)} <span style={{ fontSize: '13px', fontWeight: 600 }}>m/s</span>
+                    <span className={`stat-val ${brakeActive ? 'val-warning' : 'val-primary'}`}>
+                      {velHandleMs.toFixed(2)} <span className="stat-unit">m/s</span>
                     </span>
                   </div>
 
                   <div className="stat-tile">
                     <span className="stat-lbl">{t.pRelLabel}</span>
-                    <span className="display-num" style={{ fontSize: '22px', fontWeight: 800, color: '#7DD3FC' }}>
+                    <span className="display-num kinematics-prel-val">
                       {pRelLeft} / {pRelRight}
                     </span>
                   </div>
@@ -1097,20 +1057,7 @@ export function LiveTrainingTab({
               </div>
 
               {brakeActive && (
-                <div
-                  style={{
-                    padding: '10px 12px',
-                    borderRadius: '11px',
-                    background: 'var(--accent-orange-soft)',
-                    border: '1px solid var(--accent-orange-border)',
-                    color: '#FED7AA',
-                    fontSize: '12px',
-                    fontWeight: 700,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '7px',
-                  }}
-                >
+                <div className="live-brake-banner">
                   <AlertTriangleIcon size={15} />
                   <span>
                     {t.brakeActiveBanner} (v_stack {velStackMs.toFixed(2)} m/s)
@@ -1131,18 +1078,18 @@ export function LiveTrainingTab({
               </button>
 
               {showAdvKinematics && (
-                <div className="accordion-panel">
-                  <div className="tabular" style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
-                    <span style={{ color: 'var(--text-muted)', fontWeight: 600 }}>{t.peakPrelLabel}</span>
-                    <strong style={{ color: '#4ADE80' }}>{selectedSet.peakPrelIndex}</strong>
+                <div className="accordion-panel disclosure-enter">
+                  <div className="tabular accordion-kv-row">
+                    <span className="accordion-kv-lbl is-semibold">{t.peakPrelLabel}</span>
+                    <strong className="live-tone-brand">{selectedSet.peakPrelIndex}</strong>
                   </div>
-                  <div className="tabular" style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
-                    <span style={{ color: 'var(--text-muted)', fontWeight: 600 }}>{t.tLeadThresholdLabel}</span>
-                    <strong style={{ color: 'var(--text-primary)' }}>{tLeadSec.toFixed(2)} s</strong>
+                  <div className="tabular accordion-kv-row">
+                    <span className="accordion-kv-lbl is-semibold">{t.tLeadThresholdLabel}</span>
+                    <strong className="live-tone-primary">{tLeadSec.toFixed(2)} s</strong>
                   </div>
-                  <div className="tabular" style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', gap: '8px', flexWrap: 'wrap' }}>
-                    <span style={{ color: 'var(--text-muted)', fontWeight: 600 }}>{t.brakeBreakdownLabel}</span>
-                    <strong style={{ color: selectedSet.brakeCueCount > 0 ? '#FDBA74' : '#4ADE80' }}>
+                  <div className="tabular accordion-kv-row is-wrap">
+                    <span className="accordion-kv-lbl is-semibold">{t.brakeBreakdownLabel}</span>
+                    <strong className={selectedSet.brakeCueCount > 0 ? 'live-tone-warning' : 'live-tone-brand'}>
                       {selectedSet.brakeCueCount > 0
                         ? `${selectedSet.brakeCueCount} (${selectedSet.brakeCueReps
                             .map((r) => (language === 'zh-Hant' ? `第${r}下` : `${t.repShort} ${r}`))

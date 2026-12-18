@@ -22,6 +22,8 @@ import {
   DownloadIcon,
   ExternalLinkIcon,
   LayersIcon,
+  RefreshCwIcon,
+  TrashIcon,
   UploadIcon,
 } from './Icons';
 
@@ -65,6 +67,9 @@ export function SyncDevicesTab({
   const [isSharing, setIsSharing] = useState(false);
   const [isDragOver, setIsDragOver] = useState(false);
   const [cloudDrawerOpen, setCloudDrawerOpen] = useState(false);
+  const [confirmingClear, setConfirmingClear] = useState(false);
+  const [cacheClearedNotice, setCacheClearedNotice] = useState(false);
+  const hasCachedRecords = workoutHistory.length > 0 || bufferedFlashCount > 0;
 
   const resolvedFeedback = useMemo(() => {
     if (!backupFeedback) return null;
@@ -357,8 +362,78 @@ export function SyncDevicesTab({
           ))}
         </div>
 
+        <div className="cache-toolbar">
+          <span className="cache-count-meta tabular">
+            {workoutHistory.length} {t.setsLoggedSuffix}
+          </span>
+          <button
+            type="button"
+            className="btn btn-danger-subtle btn-compact"
+            disabled={!hasCachedRecords}
+            onClick={() => {
+              setCacheClearedNotice(false);
+              setConfirmingClear(true);
+            }}
+          >
+            <TrashIcon size={14} />
+            <span>{t.clearCacheBtn}</span>
+          </button>
+        </div>
+
+        {confirmingClear && hasCachedRecords && (
+          <div className="cache-confirm-bar disclosure-enter" role="alertdialog" aria-label={t.clearCacheBtn}>
+            <span className="cache-confirm-text">{t.clearCacheConfirmPrompt}</span>
+            <div className="cache-confirm-actions">
+              <button
+                type="button"
+                className="btn btn-surface btn-compact"
+                onClick={() => setConfirmingClear(false)}
+              >
+                {t.cancel}
+              </button>
+              <button
+                type="button"
+                className="btn btn-danger-solid btn-compact"
+                onClick={() => {
+                  actions.clearCachedHistory();
+                  setConfirmingClear(false);
+                  setCacheClearedNotice(true);
+                }}
+              >
+                <TrashIcon size={14} />
+                <span>{t.clearCacheConfirmBtn}</span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {cacheClearedNotice && workoutHistory.length === 0 && (
+          <div role="status" aria-live="polite" className="cache-cleared-status">
+            <CheckCircleIcon size={15} />
+            <span>{t.clearCacheSuccess}</span>
+          </div>
+        )}
+
         <div className="history-list">
-          {workoutHistory.map((item) => {
+          {workoutHistory.length === 0 ? (
+            <div className="history-empty-state">
+              <div className="history-empty-title">{t.cachedRecordsEmptyTitle}</div>
+              <div className="history-empty-sub">{t.cachedRecordsEmptySub}</div>
+              <button
+                type="button"
+                className="btn btn-surface btn-compact"
+                onClick={() => {
+                  setCacheClearedNotice(false);
+                  setConfirmingClear(false);
+                  actions.resetDemoHistory();
+                }}
+              >
+                <RefreshCwIcon size={14} />
+                <span>{t.restoreDemoHistoryBtn}</span>
+              </button>
+            </div>
+          ) : (
+            workoutHistory.map((item) => {
             const parsedDate = new Date(item.dateIso);
             const timeLabel = Number.isNaN(parsedDate.getTime())
               ? ''
@@ -428,7 +503,8 @@ export function SyncDevicesTab({
                 </div>
               </button>
             );
-          })}
+          })
+          )}
         </div>
       </section>
 

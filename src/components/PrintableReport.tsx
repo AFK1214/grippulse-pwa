@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { BIOMECHANICS } from '../ble/gattCodec';
 import {
   formatShortDate,
@@ -12,8 +12,13 @@ import {
   filterSetsForPdfReport,
   getDateWindowBounds,
   getSetAverageForces,
+  toLocalDateKey,
+  type PdfExerciseAggregate,
   type PdfReportConfig,
 } from '../utils/pdfExport';
+
+const MIN_REPORT_SET_REPS = 4;
+const PDF_SHORT_FILTER_EVENT = 'grippulse:pdf-short-filter';
 
 interface PrintableReportProps {
   language: Language;
@@ -55,6 +60,305 @@ function shortenAxisLabel(raw: string, maxLen = 8): string {
   return `${clean.slice(0, maxLen - 1)}…`;
 }
 
+interface TrendPoint {
+  key: string;
+  x: number;
+  y: number;
+  avgAsiPct: number;
+  setCount: number;
+  axisLabel: string;
+  axisAnchor: 'start' | 'middle' | 'end';
+  showAxisLabel: boolean;
+}
+
+interface TrendChartModel {
+  points: TrendPoint[];
+  linePath: string;
+  yAsiMax: number;
+  limitY: number;
+  isDailyAggregated: boolean;
+}
+
+function dateKeyToLocalMiddayMs(dateKey: string): number {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey);
+  if (!match) return Date.now();
+  return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12, 0, 0).getTime();
+}
+
+function buildTrendChartModel(
+  sets: SetSummary[],
+  language: Language,
+  trendW: number,
+  trendH: number,
+  padL: number,
+  padR: number,
+  padT: number,
+  padB: number
+): TrendChartModel {
+  const plotW = trendW - padL - padR;
+  const plotH = trendH - padT - padB;
+  const sorted = sets.toSorted((a, b) => Date.parse(a.dateIso) - Date.parse(b.dateIso));
+
+  const dayMap = new Map<
+    string,
+    { dateKey: string; displayDate: string; dateIso: string; sumAsi: number; count: number }
+  >();
+  for (const s of sorted) {
+    const key = toLocalDateKey(s.dateIso);
+    const existing = dayMap.get(key);
+    if (existing) {
+      existing.sumAsi += s.avgAsiPct;
+      existing.count += 1;
+    } else {
+      dayMap.set(key, {
+        dateKey: key,
+        displayDate: s.displayDate,
+        dateIso: s.dateIso,
+        sumAsi: s.avgAsiPct,
+        count: 1,
+      });
+    }
+  }
+
+  const dayBuckets = Array.from(dayMap.values()).toSorted(
+    (a, b) => dateKeyToLocalMiddayMs(a.dateKey) - dateKeyToLocalMiddayMs(b.dateKey)
+  );
+
+  let rawPoints: Array<{
+    key: string;
+    x: number;
+    avgAsiPct: number;
+    setCount: number;
+    axisLabel: string;
+  }> = [];
+  let isDailyAggregated = false;
+
+  if (dayBuckets.length >= 2) {
+    isDailyAggregated = dayBuckets.some((b) => b.count > 1);
+    const dayMsList = dayBuckets.map((b) => dateKeyToLocalMiddayMs(b.dateKey));
+    const minDayMs = dayMsList[0];
+    const maxDayMs = dayMsList[dayMsList.length - 1];
+    const spanMs = Math.max(1, maxDayMs - minDayMs);
+
+    rawPoints = dayBuckets.map((b, idx) => ({
+      key: b.dateKey,
+      x: padL + ((dayMsList[idx] - minDayMs) / spanMs) * plotW,
+      avgAsiPct: Math.round((b.sumAsi / b.count) * 10) / 10,
+      setCount: b.count,
+      axisLabel: formatShortDate(`${b.dateKey}T12:00:00`, b.displayDate, language),
+    }));
+  } else if (sorted.length > 1) {
+    const timestamps = sorted.map((s) => Date.parse(s.dateIso));
+    const validTs = timestamps.every((ts) => !Number.isNaN(ts));
+    const minTs = validTs ? Math.min(...timestamps) : 0;
+    const maxTs = validTs ? Math.max(...timestamps) : 0;
+    const spanTs = maxTs - minTs;
+
+    rawPoints = sorted.map((s, idx) => {
+      const dt = new Date(s.dateIso);
+      const timeLabel = Number.isNaN(dt.getTime())
+        ? `#${s.setNumber}`
+        : dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+      const x =
+        spanTs > 0 && validTs
+          ? padL + ((timestamps[idx] - minTs) / spanTs) * plotW
+          : padL + (idx / (sorted.length - 1)) * plotW;
+      return {
+        key: s.id,
+        x,
+        avgAsiPct: s.avgAsiPct,
+        setCount: 1,
+        axisLabel: spanTs > 60_000 ? timeLabel : `#${s.setNumber}`,
+      };
+    });
+  } else if (sorted.length === 1) {
+    const single = sorted[0];
+    rawPoints = [
+      {
+        key: single.id,
+        x: padL + plotW / 2,
+        avgAsiPct: single.avgAsiPct,
+        setCount: 1,
+        axisLabel: formatShortDate(single.dateIso, single.displayDate, language),
+      },
+    ];
+  }
+
+  const maxAsi = Math.max(22, ...rawPoints.map((p) => p.avgAsiPct + 3));
+  const yAsiMax = Math.ceil(maxAsi / 5) * 5;
+  const limitY = padT + plotH - (BIOMECHANICS.ASI_THRESHOLD_PCT / yAsiMax) * plotH;
+
+  let midIdx = -1;
+  if (rawPoints.length >= 3) {
+    const midX = (rawPoints[0].x + rawPoints[rawPoints.length - 1].x) / 2;
+    let bestDist = Infinity;
+    for (let i = 1; i < rawPoints.length - 1; i += 1) {
+      const pt = rawPoints[i];
+      if (
+        pt.x - rawPoints[0].x >= 52 &&
+        rawPoints[rawPoints.length - 1].x - pt.x >= 52
+      ) {
+        const d = Math.abs(pt.x - midX);
+        if (d < bestDist) {
+          bestDist = d;
+          midIdx = i;
+        }
+      }
+    }
+  }
+
+  const points: TrendPoint[] = rawPoints.map((p, idx) => {
+    const y = padT + plotH - (p.avgAsiPct / yAsiMax) * plotH;
+    const isFirst = idx === 0;
+    const isLast = idx === rawPoints.length - 1;
+    const isMid = idx === midIdx;
+    const axisAnchor: 'start' | 'middle' | 'end' =
+      rawPoints.length === 1 ? 'middle' : isFirst ? 'start' : isLast ? 'end' : 'middle';
+    return {
+      key: p.key,
+      x: p.x,
+      y,
+      avgAsiPct: p.avgAsiPct,
+      setCount: p.setCount,
+      axisLabel: p.axisLabel,
+      axisAnchor,
+      showAxisLabel: isFirst || isLast || isMid,
+    };
+  });
+
+  const linePath = points
+    .map((pt, i) => `${i === 0 ? 'M' : 'L'} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`)
+    .join(' ');
+
+  return { points, linePath, yAsiMax, limitY, isDailyAggregated };
+}
+
+interface DiagnosisSummary {
+  tone: 'ok' | 'brake' | 'asym';
+  text: string;
+}
+
+function buildPeriodDiagnosis(
+  breakdown: PdfExerciseAggregate[],
+  language: Language
+): DiagnosisSummary {
+  const asymExercises = breakdown
+    .filter((ex) => ex.avgAsiPct > BIOMECHANICS.ASI_THRESHOLD_PCT)
+    .toSorted((a, b) => b.avgAsiPct - a.avgAsiPct);
+  const brakeExercises = breakdown
+    .filter((ex) => ex.mode !== 'B' && ex.brakeCueCount > 0)
+    .toSorted((a, b) => b.brakeCueCount - a.brakeCueCount);
+
+  if (asymExercises.length === 0 && brakeExercises.length === 0) {
+    return {
+      tone: 'ok',
+      text:
+        language === 'zh-Hant'
+          ? '全期間各動作左右發力均維持於 15% 平衡閾值內，且無離心剎車警示，整體動作控制穩定。'
+          : 'All exercises stayed within the 15% bilateral balance limit with zero eccentric brake cues — consistent control throughout.',
+    };
+  }
+
+  const parts: string[] = [];
+  if (asymExercises.length > 0) {
+    const items = asymExercises
+      .slice(0, 3)
+      .map((ex) => {
+        const side =
+          language === 'zh-Hant'
+            ? ex.avgRightN > ex.avgLeftN
+              ? '右側偏強'
+              : ex.avgLeftN > ex.avgRightN
+              ? '左側偏強'
+              : '雙側波動偏大'
+            : ex.avgRightN > ex.avgLeftN
+            ? 'right-dominant'
+            : ex.avgLeftN > ex.avgRightN
+            ? 'left-dominant'
+            : 'bilateral variance';
+        return `${translateExercise(ex.exerciseName, language)}（${ex.avgAsiPct.toFixed(1)}%，${side}）`;
+      })
+      .join(language === 'zh-Hant' ? '、' : ', ');
+    parts.push(
+      language === 'zh-Hant'
+        ? `左右失衡警示：${items}（平均 ASI > 15%），建議加強較弱側發力控制`
+        : `Asymmetry alert: ${items} (>15% ASI) — focus on driving the weaker side`
+    );
+  }
+
+  if (brakeExercises.length > 0) {
+    const items = brakeExercises
+      .slice(0, 3)
+      .map((ex) =>
+        language === 'zh-Hant'
+          ? `${translateExercise(ex.exerciseName, language)}（${ex.brakeCueCount} 次）`
+          : `${translateExercise(ex.exerciseName, language)} (${ex.brakeCueCount})`
+      )
+      .join(language === 'zh-Hant' ? '、' : ', ');
+    parts.push(
+      language === 'zh-Hant'
+        ? `離心剎車警示：${items}，建議放慢下放速度`
+        : `Eccentric brake cues: ${items} — slow the lowering phase`
+    );
+  }
+
+  return {
+    tone: asymExercises.length > 0 ? 'asym' : 'brake',
+    text: `${parts.join(language === 'zh-Hant' ? '；' : '; ')}${language === 'zh-Hant' ? '。' : '.'}`,
+  };
+}
+
+function buildSingleSetDiagnosis(targetSet: SetSummary, language: Language): DiagnosisSummary {
+  const isModeB = targetSet.mode === 'B';
+  const forces = getSetAverageForces(targetSet);
+  const exName = translateExercise(targetSet.exerciseName, language);
+  const hasAsym = targetSet.avgAsiPct > BIOMECHANICS.ASI_THRESHOLD_PCT || targetSet.asiAlertReps.length > 0;
+  const hasBrake = !isModeB && targetSet.brakeCueCount > 0;
+
+  if (!hasAsym && !hasBrake) {
+    return {
+      tone: 'ok',
+      text:
+        language === 'zh-Hant'
+          ? `${exName}全組 ${targetSet.repsCompleted} 下雙側發力均勻（平均 ASI ${targetSet.avgAsiPct.toFixed(1)}%），無離心剎車警示，節奏控制穩定。`
+          : `${exName} maintained even bilateral output across all ${targetSet.repsCompleted} reps (avg ASI ${targetSet.avgAsiPct.toFixed(1)}%) with zero brake cues.`,
+    };
+  }
+
+  const parts: string[] = [];
+  if (hasAsym) {
+    const side =
+      language === 'zh-Hant'
+        ? forces.avgRightN > forces.avgLeftN
+          ? '右側偏強'
+          : forces.avgLeftN > forces.avgRightN
+          ? '左側偏強'
+          : '雙側波動偏大'
+        : forces.avgRightN > forces.avgLeftN
+        ? 'right-dominant'
+        : forces.avgLeftN > forces.avgRightN
+        ? 'left-dominant'
+        : 'bilateral variance';
+    parts.push(
+      language === 'zh-Hant'
+        ? `左右失衡警示：${exName}（平均 ${targetSet.avgAsiPct.toFixed(1)}%，${side}），建議強化較弱側發力`
+        : `Asymmetry alert: ${exName} (avg ${targetSet.avgAsiPct.toFixed(1)}%, ${side}) — cue weaker-side drive`
+    );
+  }
+  if (hasBrake) {
+    parts.push(
+      language === 'zh-Hant'
+        ? `離心剎車警示：觸發 ${targetSet.brakeCueCount} 次（第 ${targetSet.brakeCueReps.join('、')} 下），建議放慢離心下放`
+        : `Eccentric brake cues: ${targetSet.brakeCueCount} triggered (reps ${targetSet.brakeCueReps.join(', ')}) — slow lowering speed`
+    );
+  }
+
+  return {
+    tone: hasAsym ? 'asym' : 'brake',
+    text: `${parts.join(language === 'zh-Hant' ? '；' : '; ')}${language === 'zh-Hant' ? '。' : '.'}`,
+  };
+}
+
 export const PrintableReport = memo(function PrintableReport({
   language,
   selectedSet,
@@ -66,7 +370,31 @@ export const PrintableReport = memo(function PrintableReport({
   bufferedFlashCount,
 }: PrintableReportProps) {
   const t = TRANSLATIONS[language];
-  const filteredSets = filterSetsForPdfReport(workoutHistory, reportConfig, selectedSet);
+  const [excludeShortSets, setExcludeShortSets] = useState(true);
+
+  useEffect(() => {
+    const handleFilterEvent = (ev: Event) => {
+      const detail = (ev as CustomEvent<boolean>).detail;
+      if (typeof detail === 'boolean') {
+        setExcludeShortSets(detail);
+      }
+    };
+    window.addEventListener(PDF_SHORT_FILTER_EVENT, handleFilterEvent);
+    return () => {
+      window.removeEventListener(PDF_SHORT_FILTER_EVENT, handleFilterEvent);
+    };
+  }, []);
+  const rawFilteredSets = filterSetsForPdfReport(workoutHistory, reportConfig, selectedSet);
+  const filteredSets =
+    reportConfig.timeRange === 'single_set'
+      ? rawFilteredSets
+      : excludeShortSets
+      ? rawFilteredSets.filter((s) => s.repsCompleted >= MIN_REPORT_SET_REPS)
+      : rawFilteredSets;
+  const excludedShortCount =
+    reportConfig.timeRange === 'single_set'
+      ? 0
+      : rawFilteredSets.length - filteredSets.length;
   const filename = buildPdfReportFilename(reportConfig, filteredSets, selectedSet, language);
 
   // ============================================================================
@@ -97,7 +425,7 @@ export const PrintableReport = memo(function PrintableReport({
 
     const reps = targetSet.reps;
     const barWTotal = 360;
-    const barHTotal = 166;
+    const barHTotal = 146;
     const bPadL = 32;
     const bPadR = 10;
     const bPadT = 22;
@@ -114,31 +442,35 @@ export const PrintableReport = memo(function PrintableReport({
     const singleBarW = Math.max(3.5, Math.min(11, groupW * 0.34));
     const barGap = Math.max(1.5, Math.min(3.5, groupW * 0.08));
 
-    const orderedHistory = [...workoutHistory].slice(0, 10).reverse();
+    const historyForTrend = excludeShortSets
+      ? workoutHistory.filter((s) => s.repsCompleted >= MIN_REPORT_SET_REPS)
+      : workoutHistory;
+    const singleExcludedShortCount = workoutHistory.length - historyForTrend.length;
+
     const trendW = 280;
-    const trendH = 166;
+    const trendH = 146;
     const tPadL = 32;
-    const tPadR = 14;
+    const tPadR = 26;
     const tPadT = 18;
     const tPadB = 22;
-    const tPlotW = trendW - tPadL - tPadR;
     const tPlotH = trendH - tPadT - tPadB;
-    const maxAsi = Math.max(22, ...orderedHistory.map((s) => s.avgAsiPct + 3));
-    const yAsiMax = Math.ceil(maxAsi / 5) * 5;
-    const trendPoints = orderedHistory.map((s, idx) => {
-      const x =
-        orderedHistory.length === 1
-          ? tPadL + tPlotW / 2
-          : tPadL + (idx / (orderedHistory.length - 1)) * tPlotW;
-      const y = tPadT + tPlotH - (s.avgAsiPct / yAsiMax) * tPlotH;
-      return { x, y, item: s };
-    });
-    const trendLinePath = trendPoints
-      .map((pt, i) => `${i === 0 ? 'M' : 'L'} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`)
-      .join(' ');
-    const limitY = tPadT + tPlotH - (BIOMECHANICS.ASI_THRESHOLD_PCT / yAsiMax) * tPlotH;
+    const singleTrendModel = buildTrendChartModel(
+      historyForTrend.slice(0, 12),
+      language,
+      trendW,
+      trendH,
+      tPadL,
+      tPadR,
+      tPadT,
+      tPadB
+    );
+    const singleDiagnosis = buildSingleSetDiagnosis(targetSet, language);
+    const peakPrelRep = reps.reduce<typeof reps[number] | null>(
+      (best, r) => (!best || r.peakPrelIndex > best.peakPrelIndex ? r : best),
+      null
+    );
 
-    const recentFive = workoutHistory.slice(0, 5);
+    const recentFive = historyForTrend.slice(0, 5);
 
     return (
       <article
@@ -155,6 +487,14 @@ export const PrintableReport = memo(function PrintableReport({
                 <h1 className="pdf-title">{t.printTitle}</h1>
                 <div className="pdf-subtitle">
                   {t.pdfReportSubtitle} · {t.printSub}
+                  {excludeShortSets && singleExcludedShortCount > 0 && (
+                    <span className="pdf-subtitle-filter">
+                      {' · '}
+                      {language === 'zh-Hant'
+                        ? `趨勢已排除 ${singleExcludedShortCount} 組 <${MIN_REPORT_SET_REPS} 下測試紀錄`
+                        : `Trend excludes ${singleExcludedShortCount} short set${singleExcludedShortCount > 1 ? 's' : ''} (<${MIN_REPORT_SET_REPS} reps)`}
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
@@ -226,7 +566,14 @@ export const PrintableReport = memo(function PrintableReport({
                   {targetSet.brakeCueCount}
                 </span>
                 <span className="pdf-kpi-sub">
-                  {t.peakPrelLabel}: {targetSet.peakPrelIndex}
+                  {t.peakPrelLabel}: <strong>{targetSet.peakPrelIndex}</strong>
+                  {peakPrelRep && targetSet.peakPrelIndex > 0 && (
+                    <span className="pdf-kpi-source">
+                      {language === 'zh-Hant'
+                        ? `（第 ${peakPrelRep.repNumber} 下）`
+                        : ` (Rep #${peakPrelRep.repNumber})`}
+                    </span>
+                  )}
                 </span>
               </>
             ) : (
@@ -262,6 +609,12 @@ export const PrintableReport = memo(function PrintableReport({
                   <i style={{ background: '#DC2626' }} />
                   {t.chartAsiOverLegend}
                 </span>
+                {!isModeB && (
+                  <span className="pdf-legend-warn">
+                    <b aria-hidden="true">⚠</b>
+                    {language === 'zh-Hant' ? '含離心剎車警示' : 'Brake Cue'}
+                  </span>
+                )}
               </div>
             </div>
 
@@ -365,13 +718,17 @@ export const PrintableReport = memo(function PrintableReport({
           <div className="pdf-panel">
             <div className="pdf-panel-head">
               <span className="pdf-panel-title">{t.asiTrendHeading}</span>
-              <span style={{ fontSize: '9px', fontWeight: 700, color: '#DC2626' }}>{t.limit15Text}</span>
+              {singleTrendModel.isDailyAggregated && (
+                <span className="pdf-panel-note">
+                  {language === 'zh-Hant' ? '按日均值分布' : 'Daily avg'}
+                </span>
+              )}
             </div>
 
             <svg viewBox={`0 0 ${trendW} ${trendH}`} className="pdf-svg-chart">
               {[0, 10, 20].map((tick) => {
-                if (tick > yAsiMax) return null;
-                const y = tPadT + tPlotH - (tick / yAsiMax) * tPlotH;
+                if (tick > singleTrendModel.yAsiMax) return null;
+                const y = tPadT + tPlotH - (tick / singleTrendModel.yAsiMax) * tPlotH;
                 return (
                   <g key={tick}>
                     <line x1={tPadL} y1={y} x2={trendW - tPadR} y2={y} stroke="#E2E8F0" strokeWidth="1" />
@@ -384,26 +741,54 @@ export const PrintableReport = memo(function PrintableReport({
 
               <line
                 x1={tPadL}
-                y1={limitY}
+                y1={singleTrendModel.limitY}
                 x2={trendW - tPadR}
-                y2={limitY}
+                y2={singleTrendModel.limitY}
                 stroke="#DC2626"
                 strokeWidth="1.2"
                 strokeDasharray="4 3"
               />
-              <rect x={trendW - tPadR - 50} y={limitY - 12} width="48" height="11" rx="3" fill="#FFFFFF" />
-              <text x={trendW - tPadR - 3} y={limitY - 3.5} textAnchor="end" fontSize="7.5" fontWeight="700" fill="#DC2626">
+              <rect
+                x={trendW - tPadR - 50}
+                y={singleTrendModel.limitY - 12}
+                width="48"
+                height="11"
+                rx="3"
+                fill="#FFFFFF"
+              />
+              <text
+                x={trendW - tPadR - 3}
+                y={singleTrendModel.limitY - 3.5}
+                textAnchor="end"
+                fontSize="7.5"
+                fontWeight="700"
+                fill="#DC2626"
+              >
                 {t.limit15Text}
               </text>
 
-              {trendPoints.length > 1 && (
-                <path d={trendLinePath} fill="none" stroke="#0284C7" strokeWidth="2" strokeLinecap="round" />
+              {singleTrendModel.points.length > 1 && (
+                <path
+                  d={singleTrendModel.linePath}
+                  fill="none"
+                  stroke="#0284C7"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
               )}
 
-              {trendPoints.map((pt, idx) => {
-                const over = pt.item.avgAsiPct > BIOMECHANICS.ASI_THRESHOLD_PCT;
+              {singleTrendModel.points.map((pt) => {
+                const over = pt.avgAsiPct > BIOMECHANICS.ASI_THRESHOLD_PCT;
+                const labelX =
+                  pt.axisAnchor === 'end'
+                    ? Math.min(trendW - 4, pt.x + 8)
+                    : pt.axisAnchor === 'start'
+                    ? Math.max(tPadL - 4, pt.x - 4)
+                    : pt.x;
+                const nearLimitRight =
+                  Math.abs(pt.y - singleTrendModel.limitY) < 16 && pt.x > trendW - tPadR - 58;
                 return (
-                  <g key={pt.item.id}>
+                  <g key={pt.key}>
                     <circle
                       cx={pt.x}
                       cy={pt.y}
@@ -412,11 +797,27 @@ export const PrintableReport = memo(function PrintableReport({
                       stroke="#FFFFFF"
                       strokeWidth="1.2"
                     />
-                    {(idx === 0 || idx === trendPoints.length - 1) && (
-                      <text x={pt.x} y={trendH - 6} textAnchor="middle" fontSize="8" fill="#475569">
-                        {idx === trendPoints.length - 1
-                          ? t.chartNow
-                          : formatShortDate(pt.item.dateIso, pt.item.displayDate, language)}
+                    {pt.setCount > 1 && (
+                      <text
+                        x={pt.x}
+                        y={nearLimitRight || pt.y - 6 < tPadT ? pt.y + 11 : pt.y - 6}
+                        textAnchor="middle"
+                        fontSize="6.5"
+                        fontWeight="700"
+                        fill="#64748B"
+                      >
+                        ×{pt.setCount}
+                      </text>
+                    )}
+                    {pt.showAxisLabel && (
+                      <text
+                        x={labelX}
+                        y={trendH - 6}
+                        textAnchor={pt.axisAnchor}
+                        fontSize="8"
+                        fill="#475569"
+                      >
+                        {pt.axisLabel}
                       </text>
                     )}
                   </g>
@@ -424,6 +825,13 @@ export const PrintableReport = memo(function PrintableReport({
               })}
             </svg>
           </div>
+        </section>
+
+        <section className={`pdf-diagnosis-strip ${singleDiagnosis.tone}`} data-pdf-diagnosis="true">
+          <span className="pdf-diagnosis-kicker">
+            {language === 'zh-Hant' ? '自動診斷結論' : 'Diagnostic Summary'}
+          </span>
+          <span className="pdf-diagnosis-text">{singleDiagnosis.text}</span>
         </section>
 
         {reps.length > 0 && (
@@ -614,10 +1022,14 @@ export const PrintableReport = memo(function PrintableReport({
   const hasModeA = filteredSets.some((s) => s.mode === 'A');
   const modeASets = filteredSets.filter((s) => s.mode === 'A');
   const totalBrakeCues = modeASets.reduce((acc, s) => acc + s.brakeCueCount, 0);
-  const maxPrelIndex = modeASets.reduce((acc, s) => Math.max(acc, s.peakPrelIndex), 0);
+  const peakPrelSet = modeASets.reduce<SetSummary | null>(
+    (best, s) => (!best || s.peakPrelIndex > best.peakPrelIndex ? s : best),
+    null
+  );
+  const maxPrelIndex = peakPrelSet?.peakPrelIndex ?? 0;
   const maxPeakLeftN = filteredSets.reduce((acc, s) => Math.max(acc, s.peakLeftN), 0);
   const maxPeakRightN = filteredSets.reduce((acc, s) => Math.max(acc, s.peakRightN), 0);
-  const periodHasOnlyModeB = totalSets > 0 && !hasModeA;
+  const periodDiagnosis = buildPeriodDiagnosis(exerciseBreakdown, language);
 
   const periodRatingLabel =
     avgScorePct >= 90
@@ -660,7 +1072,7 @@ export const PrintableReport = memo(function PrintableReport({
       });
 
   const barWTotal = 360;
-  const barHTotal = 166;
+  const barHTotal = 146;
   const bPadL = 32;
   const bPadR = 10;
   const bPadT = 22;
@@ -683,29 +1095,24 @@ export const PrintableReport = memo(function PrintableReport({
     ? t.pdfChartByExercise
     : t.pdfChartBySet;
 
-  // Right Trend Chart Geometry (Chronological Period Sets)
+  // Right Trend Chart Geometry (Proportional by Calendar Date / Daily Aggregated)
   const trendW = 280;
-  const trendH = 166;
+  const trendH = 146;
   const tPadL = 32;
-  const tPadR = 14;
+  const tPadR = 26;
   const tPadT = 18;
   const tPadB = 22;
-  const tPlotW = trendW - tPadL - tPadR;
   const tPlotH = trendH - tPadT - tPadB;
-  const maxTrendAsi = Math.max(22, ...periodSets.map((s) => s.avgAsiPct + 3));
-  const yTrendAsiMax = Math.ceil(maxTrendAsi / 5) * 5;
-  const periodTrendPoints = periodSets.map((s, idx) => {
-    const x =
-      periodSets.length === 1
-        ? tPadL + tPlotW / 2
-        : tPadL + (idx / (periodSets.length - 1)) * tPlotW;
-    const y = tPadT + tPlotH - (s.avgAsiPct / yTrendAsiMax) * tPlotH;
-    return { x, y, item: s };
-  });
-  const periodTrendPath = periodTrendPoints
-    .map((pt, i) => `${i === 0 ? 'M' : 'L'} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`)
-    .join(' ');
-  const periodLimitY = tPadT + tPlotH - (BIOMECHANICS.ASI_THRESHOLD_PCT / yTrendAsiMax) * tPlotH;
+  const periodTrendModel = buildTrendChartModel(
+    periodSets,
+    language,
+    trendW,
+    trendH,
+    tPadL,
+    tPadR,
+    tPadT,
+    tPadB
+  );
 
   return (
     <article
@@ -722,6 +1129,14 @@ export const PrintableReport = memo(function PrintableReport({
               <h1 className="pdf-title">{periodTitle}</h1>
               <div className="pdf-subtitle">
                 {dateSpanLabel} · {scopeBadge} · {t.printSub}
+                {excludeShortSets && excludedShortCount > 0 && (
+                  <span className="pdf-subtitle-filter">
+                    {' · '}
+                    {language === 'zh-Hant'
+                      ? `已排除 ${excludedShortCount} 組 <${MIN_REPORT_SET_REPS} 下測試紀錄`
+                      : `Excluded ${excludedShortCount} short set${excludedShortCount > 1 ? 's' : ''} (<${MIN_REPORT_SET_REPS} reps)`}
+                  </span>
+                )}
               </div>
             </div>
           </div>
@@ -797,7 +1212,14 @@ export const PrintableReport = memo(function PrintableReport({
                     {totalBrakeCues}
                   </span>
                   <span className="pdf-kpi-sub">
-                    {t.peakPrelLabel}: {maxPrelIndex}
+                    {t.peakPrelLabel}: <strong>{maxPrelIndex}</strong>
+                    {peakPrelSet && maxPrelIndex > 0 && (
+                      <span className="pdf-kpi-source">
+                        {language === 'zh-Hant'
+                          ? `（#${peakPrelSet.setNumber} ${translateExercise(peakPrelSet.exerciseName, language)}）`
+                          : ` (#${peakPrelSet.setNumber} ${translateExercise(peakPrelSet.exerciseName, language)})`}
+                      </span>
+                    )}
                   </span>
                 </>
               ) : (
@@ -829,6 +1251,12 @@ export const PrintableReport = memo(function PrintableReport({
                     <i style={{ background: '#DC2626' }} />
                     {t.chartAsiOverLegend}
                   </span>
+                  {hasModeA && (
+                    <span className="pdf-legend-warn">
+                      <b aria-hidden="true">⚠</b>
+                      {language === 'zh-Hant' ? '含離心剎車警示' : 'Brake Cue'}
+                    </span>
+                  )}
                 </div>
               </div>
 
@@ -923,15 +1351,17 @@ export const PrintableReport = memo(function PrintableReport({
             <div className="pdf-panel">
               <div className="pdf-panel-head">
                 <span className="pdf-panel-title">{t.pdfChartPeriodTrend}</span>
-                <span style={{ fontSize: '9px', fontWeight: 700, color: '#DC2626' }}>
-                  {t.limit15Text}
-                </span>
+                {periodTrendModel.isDailyAggregated && (
+                  <span className="pdf-panel-note">
+                    {language === 'zh-Hant' ? '按日均值分布' : 'Daily avg'}
+                  </span>
+                )}
               </div>
 
               <svg viewBox={`0 0 ${trendW} ${trendH}`} className="pdf-svg-chart">
                 {[0, 10, 20].map((tick) => {
-                  if (tick > yTrendAsiMax) return null;
-                  const y = tPadT + tPlotH - (tick / yTrendAsiMax) * tPlotH;
+                  if (tick > periodTrendModel.yAsiMax) return null;
+                  const y = tPadT + tPlotH - (tick / periodTrendModel.yAsiMax) * tPlotH;
                   return (
                     <g key={tick}>
                       <line x1={tPadL} y1={y} x2={trendW - tPadR} y2={y} stroke="#E2E8F0" strokeWidth="1" />
@@ -944,26 +1374,54 @@ export const PrintableReport = memo(function PrintableReport({
 
                 <line
                   x1={tPadL}
-                  y1={periodLimitY}
+                  y1={periodTrendModel.limitY}
                   x2={trendW - tPadR}
-                  y2={periodLimitY}
+                  y2={periodTrendModel.limitY}
                   stroke="#DC2626"
                   strokeWidth="1.2"
                   strokeDasharray="4 3"
                 />
-                <rect x={trendW - tPadR - 50} y={periodLimitY - 12} width="48" height="11" rx="3" fill="#FFFFFF" />
-                <text x={trendW - tPadR - 3} y={periodLimitY - 3.5} textAnchor="end" fontSize="7.5" fontWeight="700" fill="#DC2626">
+                <rect
+                  x={trendW - tPadR - 50}
+                  y={periodTrendModel.limitY - 12}
+                  width="48"
+                  height="11"
+                  rx="3"
+                  fill="#FFFFFF"
+                />
+                <text
+                  x={trendW - tPadR - 3}
+                  y={periodTrendModel.limitY - 3.5}
+                  textAnchor="end"
+                  fontSize="7.5"
+                  fontWeight="700"
+                  fill="#DC2626"
+                >
                   {t.limit15Text}
                 </text>
 
-                {periodTrendPoints.length > 1 && (
-                  <path d={periodTrendPath} fill="none" stroke="#0284C7" strokeWidth="2" strokeLinecap="round" />
+                {periodTrendModel.points.length > 1 && (
+                  <path
+                    d={periodTrendModel.linePath}
+                    fill="none"
+                    stroke="#0284C7"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                  />
                 )}
 
-                {periodTrendPoints.map((pt, idx) => {
-                  const over = pt.item.avgAsiPct > BIOMECHANICS.ASI_THRESHOLD_PCT;
+                {periodTrendModel.points.map((pt) => {
+                  const over = pt.avgAsiPct > BIOMECHANICS.ASI_THRESHOLD_PCT;
+                  const labelX =
+                    pt.axisAnchor === 'end'
+                      ? Math.min(trendW - 4, pt.x + 8)
+                      : pt.axisAnchor === 'start'
+                      ? Math.max(tPadL - 4, pt.x - 4)
+                      : pt.x;
+                  const nearLimitRight =
+                    Math.abs(pt.y - periodTrendModel.limitY) < 16 && pt.x > trendW - tPadR - 58;
                   return (
-                    <g key={pt.item.id}>
+                    <g key={pt.key}>
                       <circle
                         cx={pt.x}
                         cy={pt.y}
@@ -972,9 +1430,27 @@ export const PrintableReport = memo(function PrintableReport({
                         stroke="#FFFFFF"
                         strokeWidth="1.2"
                       />
-                      {(idx === 0 || idx === periodTrendPoints.length - 1) && (
-                        <text x={pt.x} y={trendH - 6} textAnchor="middle" fontSize="8" fill="#475569">
-                          {formatShortDate(pt.item.dateIso, pt.item.displayDate, language)}
+                      {pt.setCount > 1 && (
+                        <text
+                          x={pt.x}
+                          y={nearLimitRight || pt.y - 6 < tPadT ? pt.y + 11 : pt.y - 6}
+                          textAnchor="middle"
+                          fontSize="6.5"
+                          fontWeight="700"
+                          fill="#64748B"
+                        >
+                          ×{pt.setCount}
+                        </text>
+                      )}
+                      {pt.showAxisLabel && (
+                        <text
+                          x={labelX}
+                          y={trendH - 6}
+                          textAnchor={pt.axisAnchor}
+                          fontSize="8"
+                          fill="#475569"
+                        >
+                          {pt.axisLabel}
                         </text>
                       )}
                     </g>
@@ -984,9 +1460,16 @@ export const PrintableReport = memo(function PrintableReport({
             </div>
           </section>
 
+          <section className={`pdf-diagnosis-strip ${periodDiagnosis.tone}`} data-pdf-diagnosis="true">
+            <span className="pdf-diagnosis-kicker">
+              {language === 'zh-Hant' ? '自動診斷結論' : 'Diagnostic Summary'}
+            </span>
+            <span className="pdf-diagnosis-text">{periodDiagnosis.text}</span>
+          </section>
+
           {exerciseBreakdown.length > 1 && (
             <section className="pdf-panel" data-pdf-exercise-breakdown="true">
-              <div className="pdf-panel-head" style={{ marginBottom: '6px' }}>
+              <div className="pdf-panel-head" style={{ marginBottom: '4px' }}>
                 <span className="pdf-panel-title">{t.pdfExerciseBreakdownTitle}</span>
               </div>
               <table className="pdf-table">
@@ -999,7 +1482,7 @@ export const PrintableReport = memo(function PrintableReport({
                     <th>{t.pdfColAvgLR}</th>
                     <th>{t.colAvgAsi}</th>
                     <th>{t.pdfColScore}</th>
-                    {hasModeA && <th>{t.colBrake}</th>}
+                    <th className="pdf-th-center">{t.colBrake}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1021,9 +1504,16 @@ export const PrintableReport = memo(function PrintableReport({
                         {ex.avgAsiPct.toFixed(1)}%
                       </td>
                       <td>{ex.avgScorePct}%</td>
-                      {hasModeA && (
-                        <td>{ex.mode === 'B' ? '—' : ex.brakeCueCount}</td>
-                      )}
+                      <td
+                        className={ex.mode === 'B' ? 'pdf-cell-na' : 'pdf-cell-center'}
+                        style={
+                          ex.mode !== 'B' && ex.brakeCueCount > 0
+                            ? { color: '#B45309', fontWeight: 700 }
+                            : undefined
+                        }
+                      >
+                        {ex.mode === 'B' ? '—' : ex.brakeCueCount}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -1032,7 +1522,7 @@ export const PrintableReport = memo(function PrintableReport({
           )}
 
           <section className="pdf-panel" data-pdf-session-log="true">
-            <div className="pdf-panel-head" style={{ marginBottom: '6px' }}>
+            <div className="pdf-panel-head" style={{ marginBottom: '4px' }}>
               <span className="pdf-panel-title">
                 {t.pdfSessionLogTitle} ({totalSets})
               </span>
@@ -1048,7 +1538,7 @@ export const PrintableReport = memo(function PrintableReport({
                   <th>{t.tutLabel}</th>
                   <th>{t.pdfColAvgLR}</th>
                   <th>{t.colAvgAsi}</th>
-                  {!periodHasOnlyModeB && <th>{t.colBrake}</th>}
+                  <th className="pdf-th-center">{t.colBrake}</th>
                   <th>{t.pdfColSync}</th>
                   <th>{t.pdfStatusCol}</th>
                 </tr>
@@ -1080,9 +1570,16 @@ export const PrintableReport = memo(function PrintableReport({
                       >
                         {item.avgAsiPct.toFixed(1)}%
                       </td>
-                      {!periodHasOnlyModeB && (
-                        <td>{item.mode === 'B' ? '—' : item.brakeCueCount}</td>
-                      )}
+                      <td
+                        className={item.mode === 'B' ? 'pdf-cell-na' : 'pdf-cell-center'}
+                        style={
+                          item.mode === 'A' && item.brakeCueCount > 0
+                            ? { color: '#B45309', fontWeight: 700 }
+                            : undefined
+                        }
+                      >
+                        {item.mode === 'B' ? '—' : item.brakeCueCount}
+                      </td>
                       <td>{item.syncSource === 'FLASH_SYNC' ? t.syncFlashBadge : t.syncLiveBadge}</td>
                       <td>
                         <span

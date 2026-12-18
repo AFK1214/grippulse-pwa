@@ -213,6 +213,14 @@ export interface TranslationStrings {
   tabAnalysis: string;
   tabDevicesSync: string;
   flashSyncCardTitle: string;
+  clearCacheBtn: string;
+  clearCacheConfirmPrompt: string;
+  clearCacheConfirmBtn: string;
+  clearCacheSuccess: string;
+  cachedRecordsEmptyTitle: string;
+  cachedRecordsEmptySub: string;
+  restoreDemoHistoryBtn: string;
+  analyticsNoRecords: string;
   nodesOnlineShort: string;
   nodesStandbyShort: string;
   openHardwareAria: string;
@@ -656,6 +664,14 @@ export const TRANSLATIONS: Record<Language, TranslationStrings> = {
     tabAnalysis: 'Analysis',
     tabDevicesSync: 'Devices & Sync',
     flashSyncCardTitle: '10-Set Offline Flash Cache Sync Log',
+    clearCacheBtn: 'Clear Cached Records',
+    clearCacheConfirmPrompt: 'Clear all locally cached workout and flash sync records?',
+    clearCacheConfirmBtn: 'Confirm Clear',
+    clearCacheSuccess: 'All cached records cleared.',
+    cachedRecordsEmptyTitle: 'No cached workout records',
+    cachedRecordsEmptySub: 'Completed sets and flash-synced records will appear here.',
+    restoreDemoHistoryBtn: 'Load Demo Records',
+    analyticsNoRecords: 'No cached records yet',
     nodesOnlineShort: 'Nodes Online',
     nodesStandbyShort: 'Nodes Ready',
     openHardwareAria: 'Open 3-node hardware battery drawer',
@@ -1075,6 +1091,14 @@ export const TRANSLATIONS: Record<Language, TranslationStrings> = {
     tabAnalysis: '數據分析',
     tabDevicesSync: '裝置與同步',
     flashSyncCardTitle: '10 組離線快閃緩存同步紀錄',
+    clearCacheBtn: '清除緩存紀錄',
+    clearCacheConfirmPrompt: '確定清除全部本機緩存與快閃同步紀錄？',
+    clearCacheConfirmBtn: '確認清除',
+    clearCacheSuccess: '已清除全部緩存紀錄。',
+    cachedRecordsEmptyTitle: '目前沒有緩存紀錄',
+    cachedRecordsEmptySub: '完成的訓練組別與快閃同步紀錄會顯示於此處。',
+    restoreDemoHistoryBtn: '載入示範紀錄',
+    analyticsNoRecords: '尚無訓練紀錄',
     nodesOnlineShort: '節點在線',
     nodesStandbyShort: '節點待機',
     openHardwareAria: '開啟三節點裝置與電量面板',
