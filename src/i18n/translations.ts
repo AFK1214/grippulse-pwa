@@ -699,7 +699,7 @@ export const TRANSLATIONS: Record<Language, TranslationStrings> = {
     backupNever: 'Not backed up yet',
     backupShareCloudBtn: 'Save to Cloud Drive',
     backupDownloadBtn: 'Download JSON',
-    backupImportBtn: 'Import (Local / Cloud)',
+    backupImportBtn: 'Import / Cloud',
     backupImportInputAria: 'Select GripPulse JSON backup file to import',
     backupDropHint:
       'Drag & drop a .json backup here, or tap Import to pick from iCloud, Google Drive, Dropbox, or Samsung My Files.',

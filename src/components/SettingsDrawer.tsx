@@ -311,7 +311,7 @@ export function SettingsDrawer({ store }: SettingsDrawerProps) {
               </div>
             )}
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '8px' }}>
               <button
                 type="button"
                 className="btn btn-start btn-sm"
