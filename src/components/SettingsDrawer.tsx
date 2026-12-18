@@ -1,6 +1,7 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { BIOMECHANICS } from '../ble/gattCodec';
 import { MODE_A_PRESETS, MODE_B_PRESETS } from '../data/exercisePresets';
+import { DIALOG_CLOSEDBY_ANY, useModalDialog } from '../hooks/useModalDialog';
 import { TRANSLATIONS } from '../i18n/translations';
 import type { WorkoutStore } from '../store/useWorkoutStore';
 import type { Language, PulleyRatio, SimulatorPreset } from '../types/telemetry';
@@ -50,6 +51,8 @@ export function SettingsDrawer({ store }: SettingsDrawerProps) {
   const t = TRANSLATIONS[language];
   const [copyToast, setCopyToast] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
   const scenarioId = useId();
   const exerciseId = useId();
   const tLeadId = useId();
@@ -60,18 +63,11 @@ export function SettingsDrawer({ store }: SettingsDrawerProps) {
     };
   }, []);
 
-  useEffect(() => {
-    if (!drawerOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setDrawerOpen(false);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [drawerOpen, setDrawerOpen]);
+  const handleClose = useCallback(() => {
+    setDrawerOpen(false);
+  }, [setDrawerOpen]);
 
-  if (!drawerOpen) return null;
+  useModalDialog(dialogRef, drawerOpen, handleClose);
 
   const isSimRunning = connectionStatus === 'SIMULATOR';
   const isBleConnected = connectionStatus === 'BLE_LIVE';
@@ -156,43 +152,42 @@ export function SettingsDrawer({ store }: SettingsDrawerProps) {
   );
 
   return (
-    <>
-      <div className="drawer-scrim" onClick={() => setDrawerOpen(false)} />
-
-      <aside
-        className="settings-drawer"
-        role="dialog"
-        aria-modal="true"
-        aria-label={t.drawerTitle}
-      >
-        <div className="drawer-header">
-          <div>
-            <div style={{ fontSize: '10.5px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: '#7DD3FC' }}>
-              {t.drawerKicker}
-            </div>
-            <div style={{ fontFamily: 'var(--display)', fontSize: '20px', fontWeight: 700, color: 'var(--text-primary)', marginTop: '2px' }}>
-              {t.drawerTitle}
-            </div>
+    <dialog
+      ref={dialogRef}
+      id="settings-drawer-dialog"
+      className="native-drawer-dialog"
+      aria-labelledby={titleId}
+      {...DIALOG_CLOSEDBY_ANY}
+    >
+      <div className="drawer-header">
+        <div>
+          <div style={{ fontSize: '10.5px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: '#7DD3FC' }}>
+            {t.drawerKicker}
           </div>
-          <button
-            type="button"
-            className="btn btn-surface btn-sm"
-            aria-label={t.closeDrawerAria}
-            onClick={() => setDrawerOpen(false)}
-          >
-            <XIcon size={15} />
-            <span>{t.done}</span>
-          </button>
+          <h1 id={titleId} className="dialog-heading" style={{ fontSize: '20px', marginTop: '2px' }}>
+            {t.drawerTitle}
+          </h1>
         </div>
+        <button
+          type="button"
+          autoFocus
+          className="btn btn-surface btn-sm"
+          aria-label={t.closeDrawerAria}
+          onClick={handleClose}
+        >
+          <XIcon size={15} />
+          <span>{t.done}</span>
+        </button>
+      </div>
 
-        <div className="drawer-body">
+      <div className="drawer-body">
           {/* 0a. 3-Node Live Battery Bars */}
           <div className="bento-card" style={{ padding: '16px', gap: '10px' }}>
             <div className="card-kicker-row">
-              <span className="card-kicker">
+              <h2 className="card-kicker">
                 <BatteryIcon size={14} />
                 <span>{t.gearStatus}</span>
-              </span>
+              </h2>
               <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>3 × 500 mAh LiPo</span>
             </div>
 
@@ -259,7 +254,7 @@ export function SettingsDrawer({ store }: SettingsDrawerProps) {
 
           {/* 0b. Language Selector */}
           <div className="bento-card" style={{ padding: '14px 16px', gap: '10px' }}>
-            <span className="card-kicker">{t.languageLabel}</span>
+            <h2 className="card-kicker">{t.languageLabel}</h2>
             <div className="seg-group">
               {([
                 { id: 'en' as Language, label: 'English' },
@@ -280,10 +275,10 @@ export function SettingsDrawer({ store }: SettingsDrawerProps) {
           {/* 1. BLE Connection & iOS Bluefy Fallback */}
           <div className="bento-card" style={{ padding: '16px', gap: '10px' }}>
             <div className="card-kicker-row">
-              <span className="card-kicker">
+              <h2 className="card-kicker">
                 <BluetoothIcon size={14} />
                 <span>{t.webBleTitle}</span>
-              </span>
+              </h2>
               <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700 }}>
                 {language === 'zh-Hant' ? `模式 ${activeMode}` : `Mode ${activeMode}`}
               </span>
@@ -308,6 +303,11 @@ export function SettingsDrawer({ store }: SettingsDrawerProps) {
                     <span>{copyToast ? t.linkCopiedShort : t.copyHttpsLink}</span>
                   </button>
                 </div>
+                {copyToast && (
+                  <div role="status" aria-live="polite" style={{ fontSize: '11.5px', fontWeight: 700, color: '#86EFAC' }}>
+                    {t.linkCopiedToast}
+                  </div>
+                )}
               </div>
             )}
 
@@ -429,10 +429,10 @@ export function SettingsDrawer({ store }: SettingsDrawerProps) {
           {/* 3. Hardware Calibration & Pre-Set Controls */}
           <div className="bento-card" style={{ padding: '16px', gap: '12px' }}>
             <div className="card-kicker-row">
-              <span className="card-kicker">
+              <h2 className="card-kicker">
                 <SlidersIcon size={14} />
                 <span>{t.calibrationTitle}</span>
-              </span>
+              </h2>
               <span style={{ fontSize: '11px', color: tareLocked ? '#4ADE80' : '#FDBA74', fontWeight: 700 }}>
                 {tareCountdownSec !== null
                   ? `${t.taringProgress} ${tareCountdownSec.toFixed(1)}s`
@@ -568,10 +568,10 @@ export function SettingsDrawer({ store }: SettingsDrawerProps) {
           {/* 4. Raw 16-Byte Notify & 6-Byte Write Hex Inspector */}
           <div className="bento-card" style={{ padding: '16px', gap: '10px' }}>
             <div className="card-kicker-row">
-              <span className="card-kicker">
+              <h2 className="card-kicker">
                 <LayersIcon size={14} />
                 <span>{t.rawGattTitle}</span>
-              </span>
+              </h2>
               {latestFrame && (
                 <span className="mono" style={{ fontSize: '10.5px', color: '#4ADE80', fontWeight: 700 }}>
                   {t.crcPassShort} · #{latestFrame.seq}
@@ -613,8 +613,7 @@ export function SettingsDrawer({ store }: SettingsDrawerProps) {
               </div>
             )}
           </div>
-        </div>
-      </aside>
-    </>
+      </div>
+    </dialog>
   );
 }

@@ -449,7 +449,7 @@ export function HumanBalanceAvatar({ store }: HumanBalanceAvatarProps) {
       }}
     >
       <div className="card-kicker-row">
-        <span className="card-kicker">{t.bilateralBalance}</span>
+        <h2 className="card-kicker">{t.bilateralBalance}</h2>
         <span
           style={{
             fontSize: '11.5px',
@@ -532,7 +532,7 @@ export function HumanBalanceAvatar({ store }: HumanBalanceAvatarProps) {
         />
       </svg>
 
-      <div className="coaching-pill">
+      <div className="coaching-pill" role="status" aria-live="polite" aria-atomic="true">
         <div className="coaching-headline-row" style={{ color: statusColor }}>
           {isLeftBehind || isRightBehind ? (
             <ZapIcon size={18} />

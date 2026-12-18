@@ -1,18 +1,32 @@
+import { memo } from 'react';
 import { BIOMECHANICS } from '../ble/gattCodec';
 import {
   formatShortDate,
   translateExercise,
   TRANSLATIONS,
 } from '../i18n/translations';
-import type { WorkoutStore } from '../store/useWorkoutStore';
+import type { Language, SetSummary } from '../types/telemetry';
 import { buildPdfFilename } from '../utils/pdfExport';
 
 interface PrintableReportProps {
-  store: WorkoutStore;
+  language: Language;
+  selectedSet: SetSummary;
+  workoutHistory: SetSummary[];
+  hostBat: number;
+  leftBat: number;
+  rightBat: number;
+  bufferedFlashCount: number;
 }
 
-export function PrintableReport({ store }: PrintableReportProps) {
-  const { language, selectedSet, workoutHistory, latestFrame, bufferedFlashCount } = store;
+export const PrintableReport = memo(function PrintableReport({
+  language,
+  selectedSet,
+  workoutHistory,
+  hostBat,
+  leftBat,
+  rightBat,
+  bufferedFlashCount,
+}: PrintableReportProps) {
   const t = TRANSLATIONS[language];
   const isModeB = selectedSet.mode === 'B';
   const filename = buildPdfFilename(selectedSet, language);
@@ -81,14 +95,6 @@ export function PrintableReport({ store }: PrintableReportProps) {
     .join(' ');
   const limitY = tPadT + tPlotH - (BIOMECHANICS.ASI_THRESHOLD_PCT / yAsiMax) * tPlotH;
 
-  // Node batteries snapshot (Mode-honest for the selected report)
-  const hostBat = isModeB
-    ? 255
-    : latestFrame && latestFrame.mode === 'A'
-    ? latestFrame.batHostPct
-    : 92;
-  const leftBat = latestFrame ? latestFrame.batLeftPct : 84;
-  const rightBat = latestFrame ? latestFrame.batRightPct : 77;
   const recentFive = workoutHistory.slice(0, 5);
 
   return (
@@ -520,4 +526,4 @@ export function PrintableReport({ store }: PrintableReportProps) {
       </footer>
     </article>
   );
-}
+});

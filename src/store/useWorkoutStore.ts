@@ -24,6 +24,17 @@ import type {
 
 const HISTORY_STORAGE_KEY = 'grippulse_workout_history_v1';
 const LANG_STORAGE_KEY = 'grippulse_lang_v1';
+const LAST_BACKUP_STORAGE_KEY = 'grippulse_last_backup_v1';
+
+function loadLastBackupIso(): string | null {
+  try {
+    const stored = localStorage.getItem(LAST_BACKUP_STORAGE_KEY);
+    if (stored && !Number.isNaN(Date.parse(stored))) return stored;
+  } catch {
+    // Ignore storage read issues
+  }
+  return null;
+}
 
 function loadInitialLanguage(): Language {
   try {
@@ -365,6 +376,12 @@ export function useWorkoutStore() {
   const [pulleyK, setPulleyKState] = useState<PulleyRatio>(1);
   const [bleAutoPause, setBleAutoPauseState] = useState<boolean>(true);
   const [tLeadSec, setTLeadSecState] = useState<number>(0.4);
+  const [setTarget, setSetTargetState] = useState<number>(4);
+  const [completedSessionSets, setCompletedSessionSets] = useState<number>(0);
+  const [restDurationSec, setRestDurationSecState] = useState<number>(90);
+  const [restStatus, setRestStatus] = useState<'IDLE' | 'COUNTING' | 'DONE'>('IDLE');
+  const [restRemainingSec, setRestRemainingSec] = useState<number>(0);
+  const [restTotalSec, setRestTotalSec] = useState<number>(90);
   const [repTarget, setRepTargetState] = useState<number>(12);
   const [exerciseName, setExerciseName] = useState<string>('Lat Pulldown');
   const [tareLocked, setTareLocked] = useState<boolean>(true);
@@ -379,6 +396,8 @@ export function useWorkoutStore() {
   const [workoutHistory, setWorkoutHistory] = useState<SetSummary[]>(() =>
     loadPersistedHistory()
   );
+  const workoutHistoryRef = useRef<SetSummary[]>(workoutHistory);
+  const [lastBackupIso, setLastBackupIso] = useState<string | null>(() => loadLastBackupIso());
   const [selectedSetId, setSelectedSetId] = useState<string>(
     () => loadPersistedHistory()[0]?.id ?? 'seed-w4-set6'
   );
@@ -406,6 +425,7 @@ export function useWorkoutStore() {
     hzEstimate: 0,
   });
   const hzWindowTimesRef = useRef<number[]>([]);
+  const lastStatsUiUpdateMsRef = useRef<number>(0);
   const configRef = useRef({
     pulleyK: 1 as PulleyRatio,
     tLeadSec: 0.4,
@@ -416,9 +436,84 @@ export function useWorkoutStore() {
   });
   const bleManagerRef = useRef<GripPulseBleManager | null>(null);
   const tareTimerRef = useRef<number | null>(null);
+  const setTargetRef = useRef<number>(4);
+  const completedSessionSetsRef = useRef<number>(0);
+  const restDurationSecRef = useRef<number>(90);
+  const restTotalSecRef = useRef<number>(90);
+  const restEndAtMsRef = useRef<number | null>(null);
+  const restIntervalRef = useRef<number | null>(null);
 
-  // Persist history safely
   useEffect(() => {
+    setTargetRef.current = setTarget;
+  }, [setTarget]);
+
+  useEffect(() => {
+    completedSessionSetsRef.current = completedSessionSets;
+  }, [completedSessionSets]);
+
+  useEffect(() => {
+    restDurationSecRef.current = restDurationSec;
+  }, [restDurationSec]);
+
+  useEffect(() => {
+    restTotalSecRef.current = restTotalSec;
+  }, [restTotalSec]);
+
+  const stopRestInterval = useCallback(() => {
+    if (restIntervalRef.current !== null) {
+      window.clearInterval(restIntervalRef.current);
+      restIntervalRef.current = null;
+    }
+  }, []);
+
+  const ensureRestTickRunning = useCallback(() => {
+    if (restIntervalRef.current !== null) return;
+    restIntervalRef.current = window.setInterval(() => {
+      const endMs = restEndAtMsRef.current;
+      if (endMs === null) {
+        stopRestInterval();
+        return;
+      }
+      const remaining = Math.max(0, Math.ceil((endMs - Date.now()) / 1000));
+      setRestRemainingSec((prev) => (prev === remaining ? prev : remaining));
+      if (remaining <= 0) {
+        stopRestInterval();
+        restEndAtMsRef.current = null;
+        setRestStatus('DONE');
+        try {
+          if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+            navigator.vibrate([120, 60, 120]);
+          }
+        } catch {
+          // Ignore unsupported vibration permission/environment errors
+        }
+      }
+    }, 250);
+  }, [stopRestInterval]);
+
+  const startRestTimerInternal = useCallback(
+    (durationSec: number) => {
+      stopRestInterval();
+      restTotalSecRef.current = durationSec;
+      setRestTotalSec(durationSec);
+      setRestRemainingSec(durationSec);
+      setRestStatus('COUNTING');
+      restEndAtMsRef.current = Date.now() + durationSec * 1000;
+      ensureRestTickRunning();
+    },
+    [ensureRestTickRunning, stopRestInterval]
+  );
+
+  const clearRestTimerInternal = useCallback(() => {
+    stopRestInterval();
+    restEndAtMsRef.current = null;
+    setRestStatus('IDLE');
+    setRestRemainingSec(0);
+  }, [stopRestInterval]);
+
+  // Persist history safely & keep ref synced for synchronous import merge stats
+  useEffect(() => {
+    workoutHistoryRef.current = workoutHistory;
     try {
       localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(workoutHistory));
     } catch {
@@ -604,8 +699,19 @@ export function useWorkoutStore() {
       setPresetPdfOverrideActive(false);
       setSelectedSetId(summary.id);
       setJustCompletedSetId(summary.id);
+
+      const nextSessionSets = completedSessionSetsRef.current + 1;
+      completedSessionSetsRef.current = nextSessionSets;
+      setCompletedSessionSets(nextSessionSets);
+
+      const currentSetTarget = setTargetRef.current;
+      if (currentSetTarget === 0 || nextSessionSets < currentSetTarget) {
+        startRestTimerInternal(restDurationSecRef.current);
+      } else {
+        clearRestTimerInternal();
+      }
     },
-    [buildSetSummaryFromReps, workoutHistory.length]
+    [buildSetSummaryFromReps, clearRestTimerInternal, startRestTimerInternal, workoutHistory.length]
   );
 
   const commitRef = useRef(commitActiveSetToHistory);
@@ -666,7 +772,7 @@ export function useWorkoutStore() {
 
   const processTelemetryFrame = useCallback((frame: TelemetryFrame) => {
     setLatestFrame(frame);
-    setBufferedFlashCount(frame.cachedSets);
+    setBufferedFlashCount((prev) => (prev === frame.cachedSets ? prev : frame.cachedSets));
 
     // Update packet stats
     const st = statsRef.current;
@@ -694,7 +800,13 @@ export function useWorkoutStore() {
       lastSeq: frame.seq,
       hzEstimate: hz,
     };
-    setPacketStats(statsRef.current);
+    if (
+      statsRef.current.rxCount <= 2 ||
+      frame.timestampMs - lastStatsUiUpdateMsRef.current >= 250
+    ) {
+      lastStatsUiUpdateMsRef.current = frame.timestampMs;
+      setPacketStats(statsRef.current);
+    }
 
     if (frame.isCachedReplay) {
       replayHandlerRef.current(frame);
@@ -867,15 +979,31 @@ export function useWorkoutStore() {
       }
     }
 
-    setHudSnapshot({
-      setActive: eng.setActive,
-      isPaused: eng.isPaused,
-      repsCompleted: eng.completedReps.length,
-      tutSec: Math.round((eng.tutAccumMs / 1000) * 10) / 10,
-      currentPhase: eng.currentPhase,
-      lastEccentricDurationSec: eng.lastEccentricDurationSec,
-      releaseHoldProgress,
-      stallCueActive,
+    const nextTutSec = Math.round((eng.tutAccumMs / 1000) * 10) / 10;
+    const roundedRelease = Math.round(releaseHoldProgress * 20) / 20;
+    setHudSnapshot((prev) => {
+      if (
+        prev.setActive === eng.setActive &&
+        prev.isPaused === eng.isPaused &&
+        prev.repsCompleted === eng.completedReps.length &&
+        prev.tutSec === nextTutSec &&
+        prev.currentPhase === eng.currentPhase &&
+        prev.lastEccentricDurationSec === eng.lastEccentricDurationSec &&
+        prev.releaseHoldProgress === roundedRelease &&
+        prev.stallCueActive === stallCueActive
+      ) {
+        return prev;
+      }
+      return {
+        setActive: eng.setActive,
+        isPaused: eng.isPaused,
+        repsCompleted: eng.completedReps.length,
+        tutSec: nextTutSec,
+        currentPhase: eng.currentPhase,
+        lastEccentricDurationSec: eng.lastEccentricDurationSec,
+        releaseHoldProgress: roundedRelease,
+        stallCueActive,
+      };
     });
   }, []);
 
@@ -916,6 +1044,7 @@ export function useWorkoutStore() {
     bleManagerRef.current = manager;
     return () => {
       if (tareTimerRef.current !== null) window.clearInterval(tareTimerRef.current);
+      if (restIntervalRef.current !== null) window.clearInterval(restIntervalRef.current);
       manager.dispose();
       bleManagerRef.current = null;
     };
@@ -1033,10 +1162,48 @@ export function useWorkoutStore() {
     );
   }, []);
 
+  const setSetTarget = useCallback((target: number) => {
+    const clamped = Math.max(0, Math.min(12, Math.round(target)));
+    setTargetRef.current = clamped;
+    setSetTargetState(clamped);
+  }, []);
+
+  const setRestDurationSec = useCallback((sec: number) => {
+    const valid = sec === 60 || sec === 120 ? sec : 90;
+    restDurationSecRef.current = valid;
+    setRestDurationSecState(valid);
+  }, []);
+
+  const extendRestTimer = useCallback(
+    (deltaSec = 15) => {
+      const now = Date.now();
+      const baseEnd =
+        restEndAtMsRef.current !== null && restEndAtMsRef.current > now
+          ? restEndAtMsRef.current
+          : now;
+      const newEnd = baseEnd + deltaSec * 1000;
+      restEndAtMsRef.current = newEnd;
+
+      const remaining = Math.max(1, Math.ceil((newEnd - now) / 1000));
+      const newTotal = Math.max(restTotalSecRef.current, remaining);
+      restTotalSecRef.current = newTotal;
+      setRestTotalSec(newTotal);
+      setRestRemainingSec(remaining);
+      setRestStatus('COUNTING');
+      ensureRestTickRunning();
+    },
+    [ensureRestTickRunning]
+  );
+
+  const skipRestTimer = useCallback(() => {
+    clearRestTimerInternal();
+  }, [clearRestTimerInternal]);
+
   const setRepTarget = useCallback((target: number) => {
-    setRepTargetState(target);
-    configRef.current.repTarget = target;
-    bleManagerRef.current?.updateSimConfig({ repTarget: target });
+    const clamped = Math.max(0, Math.min(30, Math.round(target)));
+    setRepTargetState(clamped);
+    configRef.current.repTarget = clamped;
+    bleManagerRef.current?.updateSimConfig({ repTarget: clamped });
   }, []);
 
   const updateExerciseName = useCallback((name: string) => {
@@ -1083,6 +1250,10 @@ export function useWorkoutStore() {
       setExerciseName(preset.enName);
       configRef.current.exerciseName = preset.enName;
 
+      completedSessionSetsRef.current = 0;
+      setCompletedSessionSets(0);
+      clearRestTimerInternal();
+
       setRepTargetState(preset.defaultReps);
       configRef.current.repTarget = preset.defaultReps;
       bleManagerRef.current?.updateSimConfig({ repTarget: preset.defaultReps });
@@ -1122,7 +1293,7 @@ export function useWorkoutStore() {
         bleManagerRef.current?.resetSimCycle();
       }
     },
-    [connectionStatus]
+    [clearRestTimerInternal, connectionStatus]
   );
 
   const setSimPreset = useCallback((preset: SimulatorPreset) => {
@@ -1161,6 +1332,12 @@ export function useWorkoutStore() {
   }, []);
 
   const startTrainingSet = useCallback(() => {
+    clearRestTimerInternal();
+    if (setTargetRef.current > 0 && completedSessionSetsRef.current >= setTargetRef.current) {
+      completedSessionSetsRef.current = 0;
+      setCompletedSessionSets(0);
+    }
+
     engineRef.current = createInitialEngine();
     engineRef.current.setActive = true;
     engineRef.current.setStartMs = Date.now();
@@ -1184,9 +1361,15 @@ export function useWorkoutStore() {
     } else if (connectionStatus === 'SIMULATOR') {
       bleManagerRef.current?.resetSimCycle();
     }
-  }, [connectionStatus]);
+  }, [clearRestTimerInternal, connectionStatus]);
 
   const startDemoWorkout = useCallback(() => {
+    clearRestTimerInternal();
+    if (setTargetRef.current > 0 && completedSessionSetsRef.current >= setTargetRef.current) {
+      completedSessionSetsRef.current = 0;
+      setCompletedSessionSets(0);
+    }
+
     bleManagerRef.current?.resetSimCycle();
     bleManagerRef.current?.startSimulator();
     engineRef.current = createInitialEngine();
@@ -1204,7 +1387,7 @@ export function useWorkoutStore() {
       releaseHoldProgress: 0,
       stallCueActive: false,
     });
-  }, []);
+  }, [clearRestTimerInternal]);
 
   const pauseResumeSet = useCallback(() => {
     const eng = engineRef.current;
@@ -1241,6 +1424,56 @@ export function useWorkoutStore() {
     setSelectedSetId(seeded[0].id);
   }, []);
 
+  const recordBackupTimestamp = useCallback(() => {
+    const nowIso = new Date().toISOString();
+    setLastBackupIso(nowIso);
+    try {
+      localStorage.setItem(LAST_BACKUP_STORAGE_KEY, nowIso);
+    } catch {
+      // Ignore storage quota errors cleanly
+    }
+    return nowIso;
+  }, []);
+
+  const importWorkoutHistory = useCallback(
+    (incomingSets: SetSummary[]): { added: number; skipped: number; total: number } => {
+      const current = workoutHistoryRef.current;
+      const existingIds = new Set(current.map((s) => s.id));
+      const addedSets: SetSummary[] = [];
+      let skipped = 0;
+
+      for (const item of incomingSets) {
+        if (existingIds.has(item.id)) {
+          skipped += 1;
+        } else {
+          existingIds.add(item.id);
+          addedSets.push(item);
+        }
+      }
+
+      if (addedSets.length === 0) {
+        return { added: 0, skipped, total: current.length };
+      }
+
+      const merged = [...addedSets, ...current].sort((a, b) => {
+        const ta = Date.parse(a.dateIso);
+        const tb = Date.parse(b.dateIso);
+        if (Number.isNaN(ta) && Number.isNaN(tb)) return 0;
+        if (Number.isNaN(ta)) return 1;
+        if (Number.isNaN(tb)) return -1;
+        return tb - ta;
+      });
+
+      workoutHistoryRef.current = merged;
+      setWorkoutHistory(merged);
+      setPresetPdfOverrideActive(false);
+      setSelectedSetId(addedSets[0].id);
+
+      return { added: addedSets.length, skipped, total: merged.length };
+    },
+    []
+  );
+
   return {
     bleSupport,
     language,
@@ -1264,6 +1497,12 @@ export function useWorkoutStore() {
     pulleyK,
     bleAutoPause,
     tLeadSec,
+    setTarget,
+    completedSessionSets,
+    restDurationSec,
+    restStatus,
+    restRemainingSec,
+    restTotalSec,
     repTarget,
     exerciseName,
     selectedPreset,
@@ -1273,6 +1512,7 @@ export function useWorkoutStore() {
     simPreset,
     lowBatterySim,
     workoutHistory,
+    lastBackupIso,
     selectedSet,
     setSelectedSetId: selectHistorySetId,
     hudSnapshot,
@@ -1284,6 +1524,10 @@ export function useWorkoutStore() {
       setPulleyRatio,
       setBleAutoPause,
       setTLeadSec,
+      setSetTarget,
+      setRestDurationSec,
+      extendRestTimer,
+      skipRestTimer,
       setRepTarget,
       updateExerciseName,
       selectExercisePreset,
@@ -1299,6 +1543,8 @@ export function useWorkoutStore() {
       skipToFatiguePhase,
       injectCorruptPacket,
       resetDemoHistory,
+      recordBackupTimestamp,
+      importWorkoutHistory,
     },
   };
 }

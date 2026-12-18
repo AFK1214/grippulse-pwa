@@ -25,7 +25,6 @@ export function ExercisePresetCard({
     <button
       type="button"
       className="preset-hero-card"
-      aria-label={t.changeExerciseAria}
       onClick={onOpenPresetModal}
     >
       <ExerciseSilhouetteSvg presetId={selectedPreset.id} size={76} />
@@ -40,9 +39,7 @@ export function ExercisePresetCard({
                 fontWeight: 800,
                 color: 'var(--text-primary)',
                 lineHeight: 1.15,
-                whiteSpace: 'nowrap',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
+                textWrap: 'balance',
               }}
             >
               {primaryTitle}

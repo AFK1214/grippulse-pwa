@@ -16,10 +16,10 @@ export function HardwareSetupGuide({ store }: HardwareSetupGuideProps) {
   return (
     <section className="bento-card" style={{ padding: '16px 18px', gap: '12px' }}>
       <div className="card-kicker-row">
-        <span className="card-kicker">
+        <h2 className="card-kicker">
           <ShieldCheckIcon size={15} />
           <span>{t.setupGuideTitle}</span>
-        </span>
+        </h2>
 
         <button
           type="button"

@@ -1,7 +1,5 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { BIOMECHANICS } from './ble/gattCodec';
-import { AnalyticsTab } from './components/AnalyticsTab';
-import { ExercisePresetModal } from './components/ExercisePresetModal';
 import {
   ActivityIcon,
   AlertTriangleIcon,
@@ -12,10 +10,23 @@ import {
 } from './components/Icons';
 import { LiveTrainingTab } from './components/LiveTrainingTab';
 import { PrintableReport } from './components/PrintableReport';
-import { SettingsDrawer } from './components/SettingsDrawer';
-import { SyncDevicesTab } from './components/SyncDevicesTab';
 import { TRANSLATIONS } from './i18n/translations';
 import { useWorkoutStore } from './store/useWorkoutStore';
+
+const AnalyticsTab = lazy(() =>
+  import('./components/AnalyticsTab').then((m) => ({ default: m.AnalyticsTab }))
+);
+const SyncDevicesTab = lazy(() =>
+  import('./components/SyncDevicesTab').then((m) => ({ default: m.SyncDevicesTab }))
+);
+const ExercisePresetModal = lazy(() =>
+  import('./components/ExercisePresetModal').then((m) => ({
+    default: m.ExercisePresetModal,
+  }))
+);
+const SettingsDrawer = lazy(() =>
+  import('./components/SettingsDrawer').then((m) => ({ default: m.SettingsDrawer }))
+);
 
 type BottomNavTab = 'live' | 'analytics' | 'sync';
 
@@ -33,10 +44,14 @@ export default function App() {
     bufferedFlashCount,
     latestFrame,
     activeMode,
+    selectedSet,
+    workoutHistory,
   } = store;
 
   const [activeTab, setActiveTab] = useState<BottomNavTab>('live');
   const [presetModalOpen, setPresetModalOpen] = useState(false);
+  const [presetEverOpened, setPresetEverOpened] = useState(false);
+  const [drawerEverOpened, setDrawerEverOpened] = useState(false);
 
   const t = TRANSLATIONS[language];
   const isStreaming = connectionStatus === 'BLE_LIVE' || connectionStatus === 'SIMULATOR';
@@ -130,7 +145,7 @@ export default function App() {
                   />
                 </svg>
                 <div className="brand-stack">
-                  <span className="brand-title">{t.appName}</span>
+                  <h1 className="brand-title">{t.appName}</h1>
                   <span className="brand-course-sub">{t.appSubtitle}</span>
                 </div>
               </div>
@@ -139,10 +154,14 @@ export default function App() {
                 <button
                   type="button"
                   className={`hw-pill-btn ${drawerOpen ? 'active' : ''}`}
-                  aria-label={`${t.openSettingsAria} (${hwPillLabel})`}
+                  aria-label={`${hwPillLabel} — ${t.openSettingsAria}`}
+                  aria-controls="settings-drawer-dialog"
                   aria-expanded={drawerOpen}
                   title={t.drawerTitle}
-                  onClick={() => setDrawerOpen(!drawerOpen)}
+                  onClick={() => {
+                    if (!drawerOpen) setDrawerEverOpened(true);
+                    setDrawerOpen(!drawerOpen);
+                  }}
                 >
                   <span className={`hw-pill-dot ${hwDotClass}`} aria-hidden="true" />
                   <span className="tabular">{hwPillLabel}</span>
@@ -161,39 +180,39 @@ export default function App() {
               </div>
             </header>
 
-            {/* Prominent One-Tap Dual-View Switcher Pill Directly Below Header */}
-            <div className="dual-switcher-bar">
-              <div
-                className="view-switcher"
-                role="tablist"
-                aria-label="Dashboard View Mode"
-                data-view-switcher="true"
-              >
+            {/* Prominent One-Tap Dual-View Switcher Pill (Active Only on Live Training Tab) */}
+            {activeTab === 'live' && (
+              <div className="dual-switcher-bar">
                 <div
-                  className={`view-switcher-thumb ${viewMode === 'detailed' ? 'detailed' : ''}`}
-                />
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={viewMode === 'simple'}
-                  className={`view-pill-btn ${viewMode === 'simple' ? 'active' : ''}`}
-                  onClick={() => setViewMode('simple')}
+                  className="view-switcher"
+                  role="group"
+                  aria-label={t.viewModeSwitcherAria}
+                  data-view-switcher="true"
                 >
-                  <GaugeIcon size={15} />
-                  <span>{t.tabSimple}</span>
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={viewMode === 'detailed'}
-                  className={`view-pill-btn ${viewMode === 'detailed' ? 'active' : ''}`}
-                  onClick={() => setViewMode('detailed')}
-                >
-                  <BarChartIcon size={15} />
-                  <span>{t.tabDetailed}</span>
-                </button>
+                  <div
+                    className={`view-switcher-thumb ${viewMode === 'detailed' ? 'detailed' : ''}`}
+                  />
+                  <button
+                    type="button"
+                    aria-pressed={viewMode === 'simple'}
+                    className={`view-pill-btn ${viewMode === 'simple' ? 'active' : ''}`}
+                    onClick={() => setViewMode('simple')}
+                  >
+                    <GaugeIcon size={15} />
+                    <span>{t.tabSimple}</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={viewMode === 'detailed'}
+                    className={`view-pill-btn ${viewMode === 'detailed' ? 'active' : ''}`}
+                    onClick={() => setViewMode('detailed')}
+                  >
+                    <BarChartIcon size={15} />
+                    <span>{t.tabDetailed}</span>
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
 
             {/* Non-Blocking Offline Fail-Safe Strip */}
             {connectionStatus === 'OFFLINE_FAILSAFE' && (
@@ -211,16 +230,23 @@ export default function App() {
               {activeTab === 'live' && (
                 <LiveTrainingTab
                   store={store}
-                  onOpenPresetModal={() => setPresetModalOpen(true)}
+                  onOpenPresetModal={() => {
+                    setPresetEverOpened(true);
+                    setPresetModalOpen(true);
+                  }}
                   onFinishToAnalytics={() => setActiveTab('analytics')}
                 />
               )}
-              {activeTab === 'analytics' && <AnalyticsTab store={store} />}
-              {activeTab === 'sync' && (
-                <SyncDevicesTab
-                  store={store}
-                  onSelectSetForAnalytics={() => setActiveTab('analytics')}
-                />
+              {activeTab !== 'live' && (
+                <Suspense fallback={null}>
+                  {activeTab === 'analytics' && <AnalyticsTab store={store} />}
+                  {activeTab === 'sync' && (
+                    <SyncDevicesTab
+                      store={store}
+                      onSelectSetForAnalytics={() => setActiveTab('analytics')}
+                    />
+                  )}
+                </Suspense>
               )}
             </main>
           </div>
@@ -230,13 +256,11 @@ export default function App() {
         <div className="bottom-nav-wrap">
           <nav
             className="bottom-nav"
-            role="tablist"
-            aria-label="Primary navigation"
+            aria-label={t.primaryNavAria}
           >
             <button
               type="button"
-              role="tab"
-              aria-selected={activeTab === 'live'}
+              aria-current={activeTab === 'live' ? 'page' : undefined}
               className={`bottom-nav-btn ${activeTab === 'live' ? 'active' : ''}`}
               onClick={() => setActiveTab('live')}
             >
@@ -246,8 +270,7 @@ export default function App() {
 
             <button
               type="button"
-              role="tab"
-              aria-selected={activeTab === 'analytics'}
+              aria-current={activeTab === 'analytics' ? 'page' : undefined}
               className={`bottom-nav-btn ${activeTab === 'analytics' ? 'active' : ''}`}
               onClick={() => setActiveTab('analytics')}
             >
@@ -257,8 +280,7 @@ export default function App() {
 
             <button
               type="button"
-              role="tab"
-              aria-selected={activeTab === 'sync'}
+              aria-current={activeTab === 'sync' ? 'page' : undefined}
               className={`bottom-nav-btn ${activeTab === 'sync' ? 'active' : ''}`}
               onClick={() => setActiveTab('sync')}
             >
@@ -268,19 +290,41 @@ export default function App() {
           </nav>
         </div>
 
-        {/* Interactive Exercise Preset Selector Modal */}
-        <ExercisePresetModal
-          store={store}
-          open={presetModalOpen}
-          onClose={() => setPresetModalOpen(false)}
-        />
+        {/* Interactive Exercise Preset Selector Modal (Native <dialog> lazy-mounted on first open) */}
+        {presetEverOpened && (
+          <Suspense fallback={null}>
+            <ExercisePresetModal
+              store={store}
+              open={presetModalOpen}
+              onClose={() => setPresetModalOpen(false)}
+            />
+          </Suspense>
+        )}
 
-        {/* Slide-Over Hardware Batteries, 20 Hz Simulator & Raw GATT Drawer */}
-        <SettingsDrawer store={store} />
+        {/* Slide-Over Hardware Batteries, 20 Hz Simulator & Raw GATT Drawer (Native <dialog>) */}
+        {drawerEverOpened && (
+          <Suspense fallback={null}>
+            <SettingsDrawer store={store} />
+          </Suspense>
+        )}
       </div>
 
-      {/* Dedicated A4 Light-Theme Publication Report (Active Only During Print / PDF Export) */}
-      <PrintableReport store={store} />
+      {/* Dedicated A4 Light-Theme Publication Report (Memoized to avoid 20 Hz re-renders) */}
+      <PrintableReport
+        language={language}
+        selectedSet={selectedSet}
+        workoutHistory={workoutHistory}
+        hostBat={
+          selectedSet.mode === 'B'
+            ? 255
+            : latestFrame && latestFrame.mode === 'A'
+            ? latestFrame.batHostPct
+            : 92
+        }
+        leftBat={leftBat}
+        rightBat={rightBat}
+        bufferedFlashCount={bufferedFlashCount}
+      />
     </>
   );
 }

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useId, useMemo, useState } from 'react';
 import { BIOMECHANICS } from '../ble/gattCodec';
 import {
   formatShortDate,
@@ -8,9 +8,12 @@ import {
 import type { WorkoutStore } from '../store/useWorkoutStore';
 import { buildPdfFilename } from '../utils/pdfExport';
 import { AsiTrendChart } from './AsiTrendChart';
-import { FileTextIcon, FlameIcon } from './Icons';
-import { PdfExportModal } from './PdfExportModal';
+import { FileTextIcon, FlameIcon, HelpCircleIcon } from './Icons';
 import { RepForceChart } from './RepForceChart';
+
+const PdfExportModal = lazy(() =>
+  import('./PdfExportModal').then((m) => ({ default: m.PdfExportModal }))
+);
 
 interface AnalyticsTabProps {
   store: WorkoutStore;
@@ -19,10 +22,93 @@ interface AnalyticsTabProps {
 export function AnalyticsTab({ store }: AnalyticsTabProps) {
   const { language, workoutHistory, selectedSet, setSelectedSetId } = store;
   const [pdfModalOpen, setPdfModalOpen] = useState(false);
+  const [pdfModalEverOpened, setPdfModalEverOpened] = useState(false);
+  const [showRepHelp, setShowRepHelp] = useState(false);
+  const [showTrendHelp, setShowTrendHelp] = useState(false);
+  const repHelpId = useId();
+  const trendHelpId = useId();
   const t = TRANSLATIONS[language];
 
   const selectedIsModeB = selectedSet.mode === 'B';
   const pdfFilenamePreview = buildPdfFilename(selectedSet, language);
+
+  const repPlainSummary = useMemo(() => {
+    if (selectedSet.reps.length === 0) {
+      return { warn: false, text: t.chartNoReps };
+    }
+    const hasAsiAlerts = selectedSet.asiAlertReps.length > 0;
+    const hasBrakes = !selectedIsModeB && selectedSet.brakeCueCount > 0;
+
+    if (!hasAsiAlerts && !hasBrakes) {
+      return {
+        warn: false,
+        text:
+          language === 'zh-Hant'
+            ? `這組 ${selectedSet.repsCompleted} 下左右手發力都很均勻（平均差距 ${selectedSet.avgAsiPct.toFixed(1)}%），完全沒有偏一邊，控制得非常穩！`
+            : `All ${selectedSet.repsCompleted} reps were evenly balanced (avg ${selectedSet.avgAsiPct.toFixed(1)}% gap) — great control!`,
+      };
+    }
+
+    const parts: string[] = [];
+    if (hasAsiAlerts) {
+      const listStr = selectedSet.asiAlertReps.join(language === 'zh-Hant' ? '、' : ', ');
+      parts.push(
+        language === 'zh-Hant'
+          ? `第 ${listStr} 下左右出力差距超過 15%，建議下一組專注讓較弱側同步發力`
+          : `Reps ${listStr} exceeded the 15% L/R gap — focus on driving the weaker side evenly`
+      );
+    }
+    if (hasBrakes) {
+      const brakeList = selectedSet.brakeCueReps.join(language === 'zh-Hant' ? '、' : ', ');
+      parts.push(
+        language === 'zh-Hant'
+          ? `第 ${brakeList} 下離心下放過快，下一次放慢控制會更安全`
+          : `Reps ${brakeList} lowered too fast — slow down the return phase next set`
+      );
+    }
+    return {
+      warn: true,
+      text: `${parts.join(language === 'zh-Hant' ? '；' : '; ')}${language === 'zh-Hant' ? '。' : '.'}`,
+    };
+  }, [language, selectedIsModeB, selectedSet, t.chartNoReps]);
+
+  const trendPlainSummary = useMemo(() => {
+    const ordered = [...workoutHistory].slice(0, 12).reverse();
+    if (ordered.length === 0) {
+      return { warn: false, text: t.chartNoHistory };
+    }
+    const oldest = ordered[0];
+    const latest = ordered[ordered.length - 1];
+    if (
+      ordered.length >= 2 &&
+      latest.avgAsiPct < oldest.avgAsiPct - 1 &&
+      latest.avgAsiPct <= BIOMECHANICS.ASI_THRESHOLD_PCT
+    ) {
+      return {
+        warn: false,
+        text:
+          language === 'zh-Hant'
+            ? `明顯進步！左右差距從 ${oldest.avgAsiPct.toFixed(1)}% 一路降到最新 ${latest.avgAsiPct.toFixed(1)}%，已穩穩落在 15% 安全線下方。`
+            : `Great progress! Your imbalance dropped from ${oldest.avgAsiPct.toFixed(1)}% down to ${latest.avgAsiPct.toFixed(1)}%, comfortably below the 15% limit.`,
+      };
+    }
+    if (latest.avgAsiPct <= BIOMECHANICS.ASI_THRESHOLD_PCT) {
+      return {
+        warn: false,
+        text:
+          language === 'zh-Hant'
+            ? `最新平均差距為 ${latest.avgAsiPct.toFixed(1)}%，維持在 15% 平衡線以下，左右對稱度表現穩定。`
+            : `Your latest average gap is ${latest.avgAsiPct.toFixed(1)}%, staying steadily below the 15% balance line.`,
+      };
+    }
+    return {
+      warn: true,
+      text:
+        language === 'zh-Hant'
+          ? `最新平均差距為 ${latest.avgAsiPct.toFixed(1)}%（高於 15% 警戒線），訓練時跟著手腕震動提示補力，線條就會逐步往下掉。`
+          : `Your latest average gap is ${latest.avgAsiPct.toFixed(1)}% (above the 15% line). Follow the wrist pulse to squeeze the weaker side and bring the line down.`,
+    };
+  }, [language, t.chartNoHistory, workoutHistory]);
 
   const balancedStreak = useMemo(() => {
     let streak = 0;
@@ -59,11 +145,11 @@ export function AnalyticsTab({ store }: AnalyticsTabProps) {
       <section className="bento-card span-12" style={{ padding: '16px 20px', gap: '12px' }}>
         <div className="live-strip-row">
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: 0 }}>
-            <span className="card-kicker">
+            <h2 className="card-kicker">
               {language === 'zh-Hant'
                 ? `第 ${selectedSet.setNumber} 組 · ${translateExercise(selectedSet.exerciseName, language)}`
                 : `Set #${selectedSet.setNumber} · ${selectedSet.exerciseName}`}
-            </span>
+            </h2>
             <span className={`mode-chip ${selectedIsModeB ? 'mode-b' : 'mode-a'}`}>
               {language === 'zh-Hant' ? `模式 ${selectedSet.mode}` : `Mode ${selectedSet.mode}`}
             </span>
@@ -73,7 +159,10 @@ export function AnalyticsTab({ store }: AnalyticsTabProps) {
             type="button"
             className="btn btn-connect btn-sm"
             title={`${t.pdfFilenameLabel}: ${pdfFilenamePreview}.pdf`}
-            onClick={() => setPdfModalOpen(true)}
+            onClick={() => {
+              setPdfModalEverOpened(true);
+              setPdfModalOpen(true);
+            }}
           >
             <FileTextIcon size={15} />
             <span>{t.exportPdf}</span>
@@ -126,11 +215,54 @@ export function AnalyticsTab({ store }: AnalyticsTabProps) {
       {/* Full-Width Per-Rep Force Chart */}
       <section className="bento-card span-12">
         <div className="card-kicker-row">
-          <span className="card-kicker">{t.perRepForceHeading}</span>
-          <span className="tabular" style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 700 }}>
+          <div className="chart-title-group">
+            <h2 className="card-kicker">{t.perRepForceHeading}</h2>
+            <button
+              type="button"
+              className={`chart-help-btn ${showRepHelp ? 'active' : ''}`}
+              aria-expanded={showRepHelp}
+              aria-controls={repHelpId}
+              onClick={() => setShowRepHelp((prev) => !prev)}
+            >
+              <HelpCircleIcon size={13} />
+              <span>{showRepHelp ? t.chartHelpClose : t.chartHelpBtn}</span>
+            </button>
+          </div>
+          <span className="tabular" style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 700, whiteSpace: 'nowrap' }}>
             {selectedSet.repsCompleted} {t.repsUnit}
           </span>
         </div>
+
+        {showRepHelp && (
+          <div id={repHelpId} className="chart-help-panel">
+            <div className={`chart-help-takeaway ${repPlainSummary.warn ? 'warn' : ''}`}>
+              <strong>
+                {t.chartHelpTakeawayBadge}
+                {language === 'zh-Hant' ? '：' : ': '}
+              </strong>
+              <span>{repPlainSummary.text}</span>
+            </div>
+            <p style={{ margin: 0, color: 'var(--text-primary)', fontWeight: 600 }}>
+              {t.repChartHelpIntro}
+            </p>
+            <ul className="chart-help-list">
+              <li>
+                <span className="chart-help-dot sky" aria-hidden="true" />
+                <span>{t.repChartHelpBars}</span>
+              </li>
+              <li>
+                <span className="chart-help-dot rose" aria-hidden="true" />
+                <span>{t.repChartHelpAlert}</span>
+              </li>
+              {!selectedIsModeB && (
+                <li>
+                  <span className="chart-help-dot orange" aria-hidden="true" />
+                  <span>{t.repChartHelpModeA}</span>
+                </li>
+              )}
+            </ul>
+          </div>
+        )}
 
         <RepForceChart reps={selectedSet.reps} mode={selectedSet.mode} language={language} />
 
@@ -167,18 +299,60 @@ export function AnalyticsTab({ store }: AnalyticsTabProps) {
       {/* Full-Width 4-Week Bilateral ASI % Trend Line Chart */}
       <section className="bento-card span-12">
         <div className="card-kicker-row">
-          <span className="card-kicker">{t.asiTrendHeading}</span>
+          <div className="chart-title-group">
+            <h2 className="card-kicker">{t.asiTrendHeading}</h2>
+            <button
+              type="button"
+              className={`chart-help-btn ${showTrendHelp ? 'active' : ''}`}
+              aria-expanded={showTrendHelp}
+              aria-controls={trendHelpId}
+              onClick={() => setShowTrendHelp((prev) => !prev)}
+            >
+              <HelpCircleIcon size={13} />
+              <span>{showTrendHelp ? t.chartHelpClose : t.chartHelpBtn}</span>
+            </button>
+          </div>
           <span style={{ fontSize: '12px', color: '#FDA4AF', fontWeight: 700, whiteSpace: 'nowrap' }}>
             {t.limit15Text}
           </span>
         </div>
+
+        {showTrendHelp && (
+          <div id={trendHelpId} className="chart-help-panel">
+            <div className={`chart-help-takeaway ${trendPlainSummary.warn ? 'warn' : ''}`}>
+              <strong>
+                {t.chartHelpTakeawayBadge}
+                {language === 'zh-Hant' ? '：' : ': '}
+              </strong>
+              <span>{trendPlainSummary.text}</span>
+            </div>
+            <p style={{ margin: 0, color: 'var(--text-primary)', fontWeight: 600 }}>
+              {t.trendChartHelpIntro}
+            </p>
+            <ul className="chart-help-list">
+              <li>
+                <span className="chart-help-dot sky" aria-hidden="true" />
+                <span>{t.trendChartHelpLower}</span>
+              </li>
+              <li>
+                <span className="chart-help-dot rose" aria-hidden="true" />
+                <span>{t.trendChartHelpLimit}</span>
+              </li>
+              <li>
+                <span className="chart-help-dot green" aria-hidden="true" />
+                <span>{t.trendChartHelpTap}</span>
+              </li>
+            </ul>
+          </div>
+        )}
+
         <AsiTrendChart history={workoutHistory} language={language} />
       </section>
 
       {/* Weekly Consistency & Balanced Streak */}
       <section className="bento-card span-12">
         <div className="card-kicker-row" style={{ flexWrap: 'wrap' }}>
-          <span className="card-kicker">{t.weeklyConsistency}</span>
+          <h2 className="card-kicker">{t.weeklyConsistency}</h2>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span className="streak-pill tabular">
               <FlameIcon size={12} />
@@ -192,7 +366,11 @@ export function AnalyticsTab({ store }: AnalyticsTabProps) {
           </div>
         </div>
 
-        <div className="week-bars" aria-label={t.weeklyConsistency}>
+        <div
+          className="week-bars"
+          role="img"
+          aria-label={`${t.weeklyConsistency}: ${workoutHistory.length} ${t.setsLoggedSuffix}`}
+        >
           {weeklyActivity.map((day, idx) => (
             <div key={`${day.label}-${idx}`} className="week-day-col">
               <div className="week-bar-track">
@@ -209,7 +387,11 @@ export function AnalyticsTab({ store }: AnalyticsTabProps) {
         </div>
       </section>
 
-      <PdfExportModal store={store} open={pdfModalOpen} onClose={() => setPdfModalOpen(false)} />
+      {pdfModalEverOpened && (
+        <Suspense fallback={null}>
+          <PdfExportModal store={store} open={pdfModalOpen} onClose={() => setPdfModalOpen(false)} />
+        </Suspense>
+      )}
     </div>
   );
 }

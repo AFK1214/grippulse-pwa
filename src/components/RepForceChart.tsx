@@ -139,12 +139,22 @@ export function RepForceChart({ reps, mode, language }: RepForceChartProps) {
               key={rep.repNumber}
               role="button"
               tabIndex={0}
-              aria-label={`Rep ${rep.repNumber}`}
+              aria-label={
+                language === 'zh-Hant'
+                  ? `第 ${rep.repNumber} 下 · 左 ${rep.avgLeftN.toFixed(0)}N · 右 ${rep.avgRightN.toFixed(0)}N`
+                  : `Rep ${rep.repNumber} · L ${rep.avgLeftN.toFixed(0)}N · R ${rep.avgRightN.toFixed(0)}N`
+              }
               style={{ cursor: 'pointer' }}
               onClick={() => setSelectedRep(rep.repNumber)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
+                if (e.key === 'Enter') {
+                  setSelectedRep(rep.repNumber);
+                } else if (e.key === ' ') {
                   e.preventDefault();
+                }
+              }}
+              onKeyUp={(e) => {
+                if (e.key === ' ') {
                   setSelectedRep(rep.repNumber);
                 }
               }}

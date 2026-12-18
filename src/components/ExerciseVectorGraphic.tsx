@@ -1,5 +1,7 @@
 import type React from 'react';
 import type { ExerciseId } from '../data/exercisePresets';
+import { TRANSLATIONS } from '../i18n/translations';
+import type { Language } from '../types/telemetry';
 
 interface ExerciseVectorGraphicProps {
   exerciseId: ExerciseId;
@@ -9,6 +11,7 @@ interface ExerciseVectorGraphicProps {
   forceLeftN: number;
   forceRightN: number;
   asiPct: number;
+  language?: Language;
 }
 
 export const ExerciseVectorGraphic: React.FC<ExerciseVectorGraphicProps> = ({
@@ -19,7 +22,9 @@ export const ExerciseVectorGraphic: React.FC<ExerciseVectorGraphicProps> = ({
   forceLeftN,
   forceRightN,
   asiPct,
+  language = 'zh-Hant',
 }) => {
+  const t = TRANSLATIONS[language];
   const leftWeak = asiPct > 15;
   const rightWeak = asiPct < -15;
   const isActive = forceLeftN > 5 || forceRightN > 5;
@@ -255,7 +260,7 @@ export const ExerciseVectorGraphic: React.FC<ExerciseVectorGraphicProps> = ({
     >
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontSize: '11px', color: '#94a3b8', marginBottom: '2px' }}>
-          {mode === 'A' ? '模式 A · 鋼索/插銷器械' : '模式 B · 自由/導軌器械'}
+          {mode === 'A' ? t.vectorModeA : t.vectorModeB}
         </div>
         <div style={{ fontSize: '15px', fontWeight: 700, color: '#f8fafc', marginBottom: '6px' }}>
           {exerciseName}
@@ -271,12 +276,13 @@ export const ExerciseVectorGraphic: React.FC<ExerciseVectorGraphicProps> = ({
             color: primaryZone === 'A' ? '#38bdf8' : '#fb923c',
           }}
         >
-          主導感測：{primaryZone === 'A' ? 'A 區（指根拉力）' : 'B 區（掌跟推力）'}
+          {t.vectorPrimarySensor}：{primaryZone === 'A' ? t.zoneAPull : t.zoneBPush}
         </span>
       </div>
 
       <svg
         viewBox="0 0 240 105"
+        role="img"
         style={{ width: 'min(175px, 48%)', height: 'auto', maxHeight: '78px', flexShrink: 0 }}
         aria-label={exerciseName}
       >

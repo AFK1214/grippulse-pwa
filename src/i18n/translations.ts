@@ -294,6 +294,75 @@ export interface TranslationStrings {
   discardedCrc: string;
   writeTitle: string;
   noWritesYet: string;
+
+  // Accessibility & Localized Vector Graphic Strings
+  viewModeSwitcherAria: string;
+  primaryNavAria: string;
+  repGaugeAria: string;
+  vectorModeA: string;
+  vectorModeB: string;
+  vectorPrimarySensor: string;
+
+  // JSON Backup & Cloud Drive Share
+  backupCardTitle: string;
+  backupSubtitle: string;
+  backupLastLabel: string;
+  backupNever: string;
+  backupShareCloudBtn: string;
+  backupDownloadBtn: string;
+  backupImportBtn: string;
+  backupImportInputAria: string;
+  backupDropHint: string;
+  backupDropActive: string;
+  backupCloudToggleOpen: string;
+  backupCloudToggleClose: string;
+  backupSharedSuccess: string;
+  backupDownloadedSuccess: string;
+  backupCloudFallbackHint: string;
+  backupOpenGDrive: string;
+  backupOpenDropbox: string;
+  backupOpenICloud: string;
+  backupOpenSamsungCloud: string;
+  backupImportMerged: string;
+  backupImportNewUnit: string;
+  backupImportSkippedPrefix: string;
+  backupImportDupUnit: string;
+  backupImportAllDup: string;
+  backupErrInvalidJson: string;
+  backupErrInvalidSchema: string;
+  backupErrTooLarge: string;
+  backupErrNoSets: string;
+
+  // Plain-Language Chart Explanations
+  chartHelpBtn: string;
+  chartHelpClose: string;
+  chartHelpTakeawayBadge: string;
+  repChartHelpIntro: string;
+  repChartHelpBars: string;
+  repChartHelpAlert: string;
+  repChartHelpModeA: string;
+  trendChartHelpIntro: string;
+  trendChartHelpLower: string;
+  trendChartHelpLimit: string;
+  trendChartHelpTap: string;
+
+  // Inline Set/Rep Planner & Auto Rest Timer
+  planSetsLabel: string;
+  planRepsLabel: string;
+  planRestLabel: string;
+  setsUnit: string;
+  openPlanShort: string;
+  decreaseSetsAria: string;
+  increaseSetsAria: string;
+  decreaseRepsAria: string;
+  increaseRepsAria: string;
+  restCountdownLabel: string;
+  restPlus15: string;
+  restSkip: string;
+  restDoneMsg: string;
+  restDismiss: string;
+  roundCompleteBadge: string;
+  startNewRound: string;
 }
 
 const EXERCISE_ZH_MAP: Record<string, string> = {
@@ -615,6 +684,83 @@ export const TRANSLATIONS: Record<Language, TranslationStrings> = {
     discardedCrc: 'Discarded CRC Fail:',
     writeTitle: '6-Byte Write Commands (1c95d5e3)',
     noWritesYet: 'No outgoing GATT writes yet.',
+
+    viewModeSwitcherAria: 'Dashboard view mode',
+    primaryNavAria: 'Primary',
+    repGaugeAria: 'Workout repetition gauge',
+    vectorModeA: 'Mode A · Cable / Pin Stack',
+    vectorModeB: 'Mode B · Free / Smith Bar',
+    vectorPrimarySensor: 'Primary Sensor',
+
+    backupCardTitle: 'JSON & Cloud Drive Backup',
+    backupSubtitle:
+      'Share directly to Google Drive, Dropbox, iCloud, or Samsung Cloud on mobile; import merges safely without overwriting existing sets.',
+    backupLastLabel: 'Last backup',
+    backupNever: 'Not backed up yet',
+    backupShareCloudBtn: 'Save to Cloud Drive',
+    backupDownloadBtn: 'Download JSON',
+    backupImportBtn: 'Import (Local / Cloud)',
+    backupImportInputAria: 'Select GripPulse JSON backup file to import',
+    backupDropHint:
+      'Drag & drop a .json backup here, or tap Import to pick from iCloud, Google Drive, Dropbox, or Samsung My Files.',
+    backupDropActive: 'Drop .json backup file to import & merge',
+    backupCloudToggleOpen: 'Open Cloud Drives (Upload / Download)',
+    backupCloudToggleClose: 'Hide Cloud Drives',
+    backupSharedSuccess:
+      'Backup shared via system menu — save to Google Drive, Dropbox, iCloud, or Samsung Cloud.',
+    backupDownloadedSuccess: 'Saved JSON backup',
+    backupCloudFallbackHint: 'JSON downloaded — upload it to your cloud drive:',
+    backupOpenGDrive: 'Open Google Drive',
+    backupOpenDropbox: 'Open Dropbox',
+    backupOpenICloud: 'Open iCloud',
+    backupOpenSamsungCloud: 'Open Samsung Cloud',
+    backupImportMerged: 'Imported',
+    backupImportNewUnit: 'new sets',
+    backupImportSkippedPrefix: 'skipped',
+    backupImportDupUnit: 'duplicates',
+    backupImportAllDup: 'All sets in this backup already exist locally (0 new sets added).',
+    backupErrInvalidJson:
+      'Could not parse JSON file. Please select a valid GripPulse .json backup.',
+    backupErrInvalidSchema: 'File format mismatch: not a recognized GripPulse backup file.',
+    backupErrTooLarge: 'Backup file exceeds 5 MB limit.',
+    backupErrNoSets: 'No valid workout sets were found inside this JSON file.',
+
+    chartHelpBtn: 'How to read',
+    chartHelpClose: 'Hide guide',
+    chartHelpTakeawayBadge: 'Your current summary',
+    repChartHelpIntro:
+      'This chart checks whether your left and right hands pushed or pulled evenly on every single rep.',
+    repChartHelpBars:
+      'Blue = Left hand, Orange = Right hand: taller bars mean more force; matching bar heights mean balanced effort.',
+    repChartHelpAlert:
+      'Red highlight (ASI > 15%): left/right force differed by over 15% on that rep. Tap any bar pair to inspect exact numbers.',
+    repChartHelpModeA:
+      'Eccentric & orange triangle: Ecc (s) is how slowly you lowered the stack (~2–3 s is ideal); an orange triangle means you dropped too fast. Higher Peak P_rel means stronger, smoother drive.',
+    trendChartHelpIntro:
+      'This chart tracks whether your left/right force imbalance is improving across your recent workouts.',
+    trendChartHelpLower:
+      'Lower is better: ASI % measures the gap between both hands — closer to 0% means better symmetry.',
+    trendChartHelpLimit:
+      'Red dashed line (15% limit) & dots: 15% is the balance threshold — green dots are balanced sets, red dots are uneven. Staying below the red line means steady progress.',
+    trendChartHelpTap:
+      'Tap any dot on the line to see that session’s exercise and average imbalance.',
+
+    planSetsLabel: 'Target Sets',
+    planRepsLabel: 'Target Reps',
+    planRestLabel: 'Auto Rest',
+    setsUnit: 'sets',
+    openPlanShort: 'Open',
+    decreaseSetsAria: 'Decrease target sets',
+    increaseSetsAria: 'Increase target sets',
+    decreaseRepsAria: 'Decrease target reps',
+    increaseRepsAria: 'Increase target reps',
+    restCountdownLabel: 'Resting',
+    restPlus15: '+15s',
+    restSkip: 'Skip',
+    restDoneMsg: 'Rest complete — ready for next set!',
+    restDismiss: 'OK',
+    roundCompleteBadge: 'Round complete!',
+    startNewRound: 'Start New Round',
   },
   'zh-Hant': {
     appName: 'GripPulse',
@@ -905,5 +1051,80 @@ export const TRANSLATIONS: Record<Language, TranslationStrings> = {
     discardedCrc: '已丟棄錯誤校驗封包：',
     writeTitle: '6 位元組寫入指令紀錄 (1c95d5e3)',
     noWritesYet: '尚未發送任何 GATT 寫入指令。',
+
+    viewModeSwitcherAria: '儀表板顯示模式',
+    primaryNavAria: '主功能',
+    repGaugeAria: '訓練次數儀表',
+    vectorModeA: '模式 A · 鋼索/插銷器械',
+    vectorModeB: '模式 B · 自由/導軌器械',
+    vectorPrimarySensor: '主導感測',
+
+    backupCardTitle: 'JSON 備份與雲端硬碟',
+    backupSubtitle:
+      '手機可一鍵分享至 Google Drive / Dropbox / iCloud / Samsung Cloud；匯入採智慧合併去重，不會覆蓋現有紀錄。',
+    backupLastLabel: '上次備份',
+    backupNever: '尚未備份',
+    backupShareCloudBtn: '存至雲端硬碟',
+    backupDownloadBtn: '下載 JSON',
+    backupImportBtn: '從本地／雲端匯入',
+    backupImportInputAria: '選擇要匯入的 GripPulse JSON 備份檔',
+    backupDropHint:
+      '可直接拖放 .json 備份檔至此，或點「匯入」從手機 iCloud、Google Drive、Dropbox、Samsung 檔案選取。',
+    backupDropActive: '放開即可匯入並智慧合併 JSON 備份',
+    backupCloudToggleOpen: '展開四大雲端硬碟入口（上傳／下載）',
+    backupCloudToggleClose: '收起雲端硬碟入口',
+    backupSharedSuccess:
+      '已開啟系統分享選單，可直接存入 Google Drive、Dropbox、iCloud 或 Samsung Cloud。',
+    backupDownloadedSuccess: '已下載 JSON 備份',
+    backupCloudFallbackHint: '已下載備份檔，可直接開啟雲端硬碟上傳保存：',
+    backupOpenGDrive: '開啟 Google Drive',
+    backupOpenDropbox: '開啟 Dropbox',
+    backupOpenICloud: '開啟 iCloud',
+    backupOpenSamsungCloud: '開啟 Samsung Cloud',
+    backupImportMerged: '已匯入',
+    backupImportNewUnit: '組新紀錄',
+    backupImportSkippedPrefix: '略過',
+    backupImportDupUnit: '組重複',
+    backupImportAllDup: '此備份中的所有紀錄均已存在本地（新增 0 組）。',
+    backupErrInvalidJson:
+      '無法解析 JSON 檔案，請確認選擇的是有效的 GripPulse .json 備份檔。',
+    backupErrInvalidSchema: '檔案格式不符：這不是有效的 GripPulse 訓練備份檔。',
+    backupErrTooLarge: '備份檔案超過 5 MB 上限。',
+    backupErrNoSets: '此備份檔中沒有包含有效的訓練組別資料。',
+
+    chartHelpBtn: '怎麼看？',
+    chartHelpClose: '收起說明',
+    chartHelpTakeawayBadge: '目前白話解讀',
+    repChartHelpIntro: '這張圖用來檢查你這組裡「每做一下，左右手出力有沒有一樣均勻」。',
+    repChartHelpBars:
+      '藍柱＝左手、橘柱＝右手：柱子越高代表用力越大；每組藍橘高度越接近，代表雙手發力越平衡。',
+    repChartHelpAlert:
+      '紅框／紅點（ASI > 15%）：代表那一下左右手出力差距超過 15%（容易練成大小邊），點一下柱子就能看該下詳細數字。',
+    repChartHelpModeA:
+      '離心與橘色三角形：離心秒數是「慢慢放回配重」的時間（約 2–3 秒最穩）；橘色三角形代表下放過快觸發剎車提醒。峰值 P_rel 越高，代表發力越乾脆有力。',
+    trendChartHelpIntro:
+      '這張圖追蹤你最近幾週下來，左右手「用力不平均」的情況有沒有慢慢變好。',
+    trendChartHelpLower:
+      '線條越低越好：ASI % 代表左右手出力差距百分比，越接近 0% 代表雙手越對稱。',
+    trendChartHelpLimit:
+      '紅色虛線（15% 上限）與圓點顏色：15% 是平衡警戒線——綠點代表合格平衡，紅點代表偏一邊太明顯。線條穩穩落在紅線下方就是進步！',
+    trendChartHelpTap: '點擊任一圓點：可切換查看那一天的訓練動作與平均左右差距。',
+
+    planSetsLabel: '目標組數',
+    planRepsLabel: '目標次數',
+    planRestLabel: '組間休息',
+    setsUnit: '組',
+    openPlanShort: '自由',
+    decreaseSetsAria: '減少目標組數',
+    increaseSetsAria: '增加目標組數',
+    decreaseRepsAria: '減少目標次數',
+    increaseRepsAria: '增加目標次數',
+    restCountdownLabel: '組間休息',
+    restPlus15: '+15秒',
+    restSkip: '跳過',
+    restDoneMsg: '休息結束 — 可以開始下一組！',
+    restDismiss: '知道了',
+    roundCompleteBadge: '本輪目標組數已完成！',
+    startNewRound: '開始新一輪',
   },
 };

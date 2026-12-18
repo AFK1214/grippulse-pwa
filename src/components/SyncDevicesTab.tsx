@@ -1,3 +1,4 @@
+import { useId, useMemo, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { BIOMECHANICS } from '../ble/gattCodec';
 import {
   formatShortDate,
@@ -5,7 +6,35 @@ import {
   TRANSLATIONS,
 } from '../i18n/translations';
 import type { WorkoutStore } from '../store/useWorkoutStore';
-import { BatteryIcon, LayersIcon } from './Icons';
+import {
+  downloadBackupJson,
+  parseAndValidateBackupJson,
+  serializeBackupPayload,
+  shareBackupToCloudDrive,
+  type BackupImportParseResult,
+} from '../utils/backupJson';
+import {
+  AlertTriangleIcon,
+  BatteryIcon,
+  CheckCircleIcon,
+  ChevronDownIcon,
+  CloudIcon,
+  DownloadIcon,
+  ExternalLinkIcon,
+  LayersIcon,
+  UploadIcon,
+} from './Icons';
+
+type BackupFeedbackState =
+  | { kind: 'shared'; showCloudLinks: false }
+  | { kind: 'downloaded'; filename: string; showCloudLinks: boolean }
+  | { kind: 'imported'; added: number; skipped: number; showCloudLinks: false }
+  | { kind: 'all_dup'; showCloudLinks: false }
+  | {
+      kind: 'error';
+      errorCode: NonNullable<BackupImportParseResult['errorCode']>;
+      showCloudLinks: false;
+    };
 
 interface SyncDevicesTabProps {
   store: WorkoutStore;
@@ -23,11 +52,164 @@ export function SyncDevicesTab({
     activeMode,
     bufferedFlashCount,
     workoutHistory,
+    lastBackupIso,
     selectedSet,
     setSelectedSetId,
+    actions,
   } = store;
 
   const t = TRANSLATIONS[language];
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const cloudPanelId = useId();
+  const [backupFeedback, setBackupFeedback] = useState<BackupFeedbackState | null>(null);
+  const [isSharing, setIsSharing] = useState(false);
+  const [isDragOver, setIsDragOver] = useState(false);
+  const [cloudDrawerOpen, setCloudDrawerOpen] = useState(false);
+
+  const resolvedFeedback = useMemo(() => {
+    if (!backupFeedback) return null;
+    if (backupFeedback.kind === 'error') {
+      const msg =
+        backupFeedback.errorCode === 'FILE_TOO_LARGE'
+          ? t.backupErrTooLarge
+          : backupFeedback.errorCode === 'INVALID_SCHEMA'
+          ? t.backupErrInvalidSchema
+          : backupFeedback.errorCode === 'NO_VALID_SETS'
+          ? t.backupErrNoSets
+          : t.backupErrInvalidJson;
+      return { tone: 'error' as const, message: msg, showCloudLinks: false };
+    }
+    if (backupFeedback.kind === 'shared') {
+      return { tone: 'ok' as const, message: t.backupSharedSuccess, showCloudLinks: false };
+    }
+    if (backupFeedback.kind === 'downloaded') {
+      return {
+        tone: 'ok' as const,
+        message: `${t.backupDownloadedSuccess}: ${backupFeedback.filename}`,
+        showCloudLinks: backupFeedback.showCloudLinks,
+      };
+    }
+    if (backupFeedback.kind === 'all_dup') {
+      return { tone: 'ok' as const, message: t.backupImportAllDup, showCloudLinks: false };
+    }
+    const dupSuffix =
+      backupFeedback.skipped > 0
+        ? ` (${t.backupImportSkippedPrefix} ${backupFeedback.skipped} ${t.backupImportDupUnit})`
+        : '';
+    return {
+      tone: 'ok' as const,
+      message: `${t.backupImportMerged} ${backupFeedback.added} ${t.backupImportNewUnit}${dupSuffix}`,
+      showCloudLinks: false,
+    };
+  }, [backupFeedback, t]);
+
+  const backupSizeKb = useMemo(() => {
+    const { byteLength } = serializeBackupPayload(workoutHistory, language);
+    return Math.max(0.1, Math.round((byteLength / 1024) * 10) / 10).toFixed(1);
+  }, [language, workoutHistory]);
+
+  const formattedLastBackup = useMemo(() => {
+    if (!lastBackupIso) return t.backupNever;
+    const d = new Date(lastBackupIso);
+    if (Number.isNaN(d.getTime())) return t.backupNever;
+    const datePart = formatShortDate(lastBackupIso, lastBackupIso, language);
+    const timePart = d.toLocaleTimeString([], {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    });
+    return `${datePart} ${timePart}`;
+  }, [language, lastBackupIso, t.backupNever]);
+
+  const handleShareToCloud = async () => {
+    setIsSharing(true);
+    try {
+      const result = await shareBackupToCloudDrive(workoutHistory, language);
+      if (result.method === 'cancelled') {
+        return;
+      }
+      actions.recordBackupTimestamp();
+      if (result.method === 'shared') {
+        setBackupFeedback({ kind: 'shared', showCloudLinks: false });
+      } else {
+        setCloudDrawerOpen(true);
+        setBackupFeedback({
+          kind: 'downloaded',
+          filename: result.filename,
+          showCloudLinks: true,
+        });
+      }
+    } finally {
+      setIsSharing(false);
+    }
+  };
+
+  const handleDownloadBackup = () => {
+    const { filename } = downloadBackupJson(workoutHistory, language);
+    actions.recordBackupTimestamp();
+    setBackupFeedback({
+      kind: 'downloaded',
+      filename,
+      showCloudLinks: false,
+    });
+  };
+
+  const importFile = async (file: File) => {
+    try {
+      const rawText = await file.text();
+      const parsed = parseAndValidateBackupJson(rawText);
+      if (!parsed.ok) {
+        setBackupFeedback({
+          kind: 'error',
+          errorCode: parsed.errorCode ?? 'INVALID_JSON',
+          showCloudLinks: false,
+        });
+        return;
+      }
+
+      const mergeResult = actions.importWorkoutHistory(parsed.sets);
+      if (mergeResult.added === 0) {
+        setBackupFeedback({ kind: 'all_dup', showCloudLinks: false });
+      } else {
+        setBackupFeedback({
+          kind: 'imported',
+          added: mergeResult.added,
+          skipped: mergeResult.skipped,
+          showCloudLinks: false,
+        });
+      }
+    } catch {
+      setBackupFeedback({
+        kind: 'error',
+        errorCode: 'INVALID_JSON',
+        showCloudLinks: false,
+      });
+    }
+  };
+
+  const handleImportFile = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    await importFile(file);
+  };
+
+  const handleDragOver = (e: DragEvent<HTMLElement>) => {
+    e.preventDefault();
+    if (!isDragOver) setIsDragOver(true);
+  };
+
+  const handleDragLeave = (e: DragEvent<HTMLElement>) => {
+    if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+    setIsDragOver(false);
+  };
+
+  const handleDrop = (e: DragEvent<HTMLElement>) => {
+    e.preventDefault();
+    setIsDragOver(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) void importFile(file);
+  };
   const isModeB = activeMode === 'B';
   const isStreaming = connectionStatus === 'BLE_LIVE' || connectionStatus === 'SIMULATOR';
 
@@ -59,10 +241,10 @@ export function SyncDevicesTab({
       {/* 3-Node Battery Status Details */}
       <section className="bento-card span-5">
         <div className="card-kicker-row">
-          <span className="card-kicker">
+          <h2 className="card-kicker">
             <BatteryIcon size={14} />
             <span>{t.gearStatus}</span>
-          </span>
+          </h2>
           <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>3 × 500 mAh LiPo</span>
         </div>
 
@@ -153,10 +335,10 @@ export function SyncDevicesTab({
       {/* 10-Set Offline Flash Cache Sync Log */}
       <section className="bento-card span-7">
         <div className="card-kicker-row">
-          <span className="card-kicker">
+          <h2 className="card-kicker">
             <LayersIcon size={14} />
             <span>{t.flashSyncCardTitle}</span>
-          </span>
+          </h2>
           <span
             className="tabular"
             style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 700, whiteSpace: 'nowrap' }}
@@ -165,7 +347,11 @@ export function SyncDevicesTab({
           </span>
         </div>
 
-        <div className="flash-dots" aria-label={t.flashSyncCardTitle}>
+        <div
+          className="flash-dots"
+          role="img"
+          aria-label={`${t.flashSyncCardTitle}: ${bufferedFlashCount}/10 ${t.bufferedSuffix}`}
+        >
           {Array.from({ length: 10 }, (_, i) => (
             <div key={i} className={`flash-dot ${i < bufferedFlashCount ? 'filled' : ''}`} />
           ))}
@@ -244,6 +430,172 @@ export function SyncDevicesTab({
             );
           })}
         </div>
+      </section>
+
+      {/* JSON Backup & Cloud Drive Share (Google Drive / Dropbox / iCloud / Samsung Cloud) */}
+      <section
+        className={`bento-card span-12 backup-card ${isDragOver ? 'drag-over' : ''}`}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+      >
+        <div className="card-kicker-row" style={{ flexWrap: 'wrap' }}>
+          <h2 className="card-kicker">
+            <CloudIcon size={14} />
+            <span>{t.backupCardTitle}</span>
+          </h2>
+          <span
+            className="tabular"
+            style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 700, whiteSpace: 'nowrap' }}
+          >
+            {workoutHistory.length} {t.setsLoggedSuffix} · {backupSizeKb} KB
+          </span>
+        </div>
+
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '6px',
+            padding: '11px 13px',
+            borderRadius: '13px',
+            background: 'var(--surface-inset)',
+            border: '1px solid var(--border-subtle)',
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap', fontSize: '12px' }}>
+            <span style={{ color: 'var(--text-muted)', fontWeight: 600 }}>{t.backupLastLabel}</span>
+            <strong className="tabular" style={{ color: lastBackupIso ? '#86EFAC' : 'var(--text-secondary)' }}>
+              {formattedLastBackup}
+            </strong>
+          </div>
+          <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-muted)', lineHeight: 1.5 }}>
+            {t.backupSubtitle}
+          </p>
+        </div>
+
+        <div className={`backup-drop-hint ${isDragOver ? 'active' : ''}`}>
+          {isDragOver ? t.backupDropActive : t.backupDropHint}
+        </div>
+
+        <div className="backup-actions-grid">
+          <button
+            type="button"
+            className="btn btn-connect backup-primary-btn"
+            disabled={isSharing}
+            onClick={() => void handleShareToCloud()}
+          >
+            <CloudIcon size={16} />
+            <span>{t.backupShareCloudBtn}</span>
+          </button>
+
+          <button
+            type="button"
+            className="btn btn-surface"
+            onClick={handleDownloadBackup}
+          >
+            <DownloadIcon size={15} />
+            <span>{t.backupDownloadBtn}</span>
+          </button>
+
+          <button
+            type="button"
+            className="btn btn-surface"
+            onClick={() => fileInputRef.current?.click()}
+          >
+            <UploadIcon size={15} />
+            <span>{t.backupImportBtn}</span>
+          </button>
+
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".json,application/json"
+            className="visually-hidden"
+            aria-label={t.backupImportInputAria}
+            onChange={(e) => void handleImportFile(e)}
+          />
+        </div>
+
+        {resolvedFeedback && (
+          <div
+            role="status"
+            aria-live="polite"
+            className={`backup-feedback ${resolvedFeedback.tone}`}
+          >
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
+              <span style={{ flexShrink: 0, marginTop: '1px', display: 'inline-flex' }}>
+                {resolvedFeedback.tone === 'ok' ? (
+                  <CheckCircleIcon size={15} />
+                ) : (
+                  <AlertTriangleIcon size={15} />
+                )}
+              </span>
+              <span style={{ wordBreak: 'break-word' }}>{resolvedFeedback.message}</span>
+            </div>
+            {resolvedFeedback.showCloudLinks && (
+              <span style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
+                {t.backupCloudFallbackHint}
+              </span>
+            )}
+          </div>
+        )}
+
+        <button
+          type="button"
+          className="accordion-toggle"
+          aria-expanded={cloudDrawerOpen}
+          aria-controls={cloudPanelId}
+          onClick={() => setCloudDrawerOpen((prev) => !prev)}
+        >
+          <span>{cloudDrawerOpen ? t.backupCloudToggleClose : t.backupCloudToggleOpen}</span>
+          <span className={`accordion-chevron ${cloudDrawerOpen ? 'open' : ''}`}>
+            <ChevronDownIcon size={16} />
+          </span>
+        </button>
+
+        {cloudDrawerOpen && (
+          <div id={cloudPanelId} className="backup-cloud-links">
+            <div className="backup-cloud-grid">
+              <a
+                href="https://drive.google.com/drive/my-drive"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-surface backup-cloud-btn"
+              >
+                <ExternalLinkIcon size={13} />
+                <span>{t.backupOpenGDrive}</span>
+              </a>
+              <a
+                href="https://www.dropbox.com/home"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-surface backup-cloud-btn"
+              >
+                <ExternalLinkIcon size={13} />
+                <span>{t.backupOpenDropbox}</span>
+              </a>
+              <a
+                href="https://www.icloud.com/iclouddrive/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-surface backup-cloud-btn"
+              >
+                <ExternalLinkIcon size={13} />
+                <span>{t.backupOpenICloud}</span>
+              </a>
+              <a
+                href="https://support.samsungcloud.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-surface backup-cloud-btn"
+              >
+                <ExternalLinkIcon size={13} />
+                <span>{t.backupOpenSamsungCloud}</span>
+              </a>
+            </div>
+          </div>
+        )}
       </section>
     </div>
   );

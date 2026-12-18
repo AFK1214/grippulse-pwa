@@ -134,17 +134,27 @@ export function AsiTrendChart({ history, language }: AsiTrendChartProps) {
               key={pt.item.id}
               role="button"
               tabIndex={0}
-              aria-label={`Session ${idx + 1} ASI ${pt.item.avgAsiPct.toFixed(1)}%`}
+              aria-label={
+                language === 'zh-Hant'
+                  ? `第 ${idx + 1} 筆紀錄 · ASI ${pt.item.avgAsiPct.toFixed(1)}%`
+                  : `Session ${idx + 1} · ASI ${pt.item.avgAsiPct.toFixed(1)}%`
+              }
               style={{ cursor: 'pointer' }}
               onClick={() => setActiveIdx(idx)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
+                if (e.key === 'Enter') {
+                  setActiveIdx(idx);
+                } else if (e.key === ' ') {
                   e.preventDefault();
+                }
+              }}
+              onKeyUp={(e) => {
+                if (e.key === ' ') {
                   setActiveIdx(idx);
                 }
               }}
             >
-              <circle cx={pt.x} cy={pt.y} r={isSelected ? 12 : 9} fill="transparent" />
+              <circle cx={pt.x} cy={pt.y} r={isSelected ? 16 : 14} fill="transparent" />
               <circle
                 cx={pt.x}
                 cy={pt.y}

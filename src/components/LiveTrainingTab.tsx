@@ -14,6 +14,7 @@ import {
   BluetoothIcon,
   CheckCircleIcon,
   ChevronDownIcon,
+  ClockIcon,
   CopyIcon,
   ExternalLinkIcon,
   FileTextIcon,
@@ -67,6 +68,12 @@ export function LiveTrainingTab({
     primaryZone,
     selectedPreset,
     tLeadSec,
+    setTarget,
+    completedSessionSets,
+    restDurationSec,
+    restStatus,
+    restRemainingSec,
+    restTotalSec,
     repTarget,
     hudSnapshot,
     justCompletedSetId,
@@ -202,11 +209,24 @@ export function LiveTrainingTab({
       : t.openSetLabel;
 
   const activeSetNumber = workoutHistory.length + 1;
+  const roundComplete =
+    setTarget > 0 && completedSessionSets >= setTarget && !hudSnapshot.setActive;
+  const displaySetInRound = roundComplete ? setTarget : completedSessionSets + 1;
+
+  const setPrefixText =
+    setTarget > 0
+      ? language === 'zh-Hant'
+        ? `第 ${displaySetInRound} / ${setTarget} 組`
+        : `Set ${displaySetInRound} / ${setTarget}`
+      : language === 'zh-Hant'
+      ? `第 ${activeSetNumber} 組`
+      : `Set #${activeSetNumber}`;
+
   const setStatusText = hudSnapshot.setActive
     ? hudSnapshot.isPaused
-      ? `${language === 'zh-Hant' ? `第 ${activeSetNumber} 組` : `Set #${activeSetNumber}`} · ${t.setStatusPaused}`
-      : `${language === 'zh-Hant' ? `第 ${activeSetNumber} 組` : `Set #${activeSetNumber}`} · ${t.setStatusActive}`
-    : `${language === 'zh-Hant' ? `第 ${activeSetNumber} 組` : `Set #${activeSetNumber}`} · ${t.setStatusReady}`;
+      ? `${setPrefixText} · ${t.setStatusPaused}`
+      : `${setPrefixText} · ${t.setStatusActive}`
+    : `${setPrefixText} · ${t.setStatusReady}`;
 
   const phaseLabel =
     hudSnapshot.currentPhase === 'CONCENTRIC'
@@ -271,6 +291,80 @@ export function LiveTrainingTab({
 
   const renderPrimaryCta = () => (
     <div className="live-cta-bar">
+      {!hudSnapshot.setActive && roundComplete && (
+        <div className="round-complete-strip" role="status" aria-live="polite">
+          <TrophyIcon size={14} />
+          <span>
+            {t.roundCompleteBadge} ({setTarget}/{setTarget})
+          </span>
+        </div>
+      )}
+
+      {!hudSnapshot.setActive && restStatus !== 'IDLE' && (
+        <div
+          className={`rest-timer-bar ${restStatus === 'DONE' ? 'done' : ''}`}
+          role="status"
+          aria-live={restStatus === 'DONE' ? 'polite' : 'off'}
+          data-rest-timer={restStatus}
+        >
+          {restStatus === 'COUNTING' ? (
+            <>
+              <div className="rest-timer-top">
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '7px', fontSize: '12.5px', fontWeight: 700, color: '#7DD3FC' }}>
+                  <ClockIcon size={15} />
+                  <span>{t.restCountdownLabel}</span>
+                  <strong className="mono" style={{ fontSize: '16px', color: 'var(--text-primary)' }}>
+                    {formatSetTimer(restRemainingSec)}
+                  </strong>
+                </span>
+                <div className="rest-timer-actions">
+                  <button
+                    type="button"
+                    className="btn btn-surface btn-compact"
+                    onClick={() => actions.extendRestTimer(15)}
+                  >
+                    {t.restPlus15}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-surface btn-compact"
+                    onClick={actions.skipRestTimer}
+                  >
+                    {t.restSkip}
+                  </button>
+                </div>
+              </div>
+              <div className="rest-progress-track">
+                <div
+                  className="rest-progress-fill"
+                  style={{
+                    transform: `scaleX(${
+                      restTotalSec > 0
+                        ? Math.max(0, Math.min(1, restRemainingSec / restTotalSec)).toFixed(4)
+                        : '0'
+                    })`,
+                  }}
+                />
+              </div>
+            </>
+          ) : (
+            <div className="rest-timer-top">
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '7px', fontSize: '12.5px', fontWeight: 700, color: '#86EFAC' }}>
+                <CheckCircleIcon size={15} />
+                <span>{t.restDoneMsg}</span>
+              </span>
+              <button
+                type="button"
+                className="btn btn-surface btn-compact"
+                onClick={actions.skipRestTimer}
+              >
+                {t.restDismiss}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
       {connectionStatus === 'DISCONNECTED' ? (
         <>
           <div className="cockpit-btn-row">
@@ -321,7 +415,7 @@ export function LiveTrainingTab({
             onClick={actions.startTrainingSet}
           >
             <PlayIcon size={17} />
-            <span>{t.startSet}</span>
+            <span>{roundComplete ? t.startNewRound : t.startSet}</span>
           </button>
         </div>
       ) : (
@@ -378,7 +472,7 @@ export function LiveTrainingTab({
             </button>
           </div>
           {copyToastVisible && (
-            <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#86EFAC' }}>
+            <div role="status" aria-live="polite" style={{ fontSize: '11.5px', fontWeight: 700, color: '#86EFAC' }}>
               {t.linkCopiedToast}
             </div>
           )}
@@ -401,7 +495,7 @@ export function LiveTrainingTab({
             <div className="hero-cockpit-led" aria-hidden="true" />
 
             <div className="card-kicker-row">
-              <span className="card-kicker">{setStatusText}</span>
+              <h2 className="card-kicker">{setStatusText}</h2>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <span className="phase-pill">{phaseLabel}</span>
                 {hudSnapshot.setActive && (
@@ -429,7 +523,7 @@ export function LiveTrainingTab({
                 height="160"
                 viewBox="0 0 240 176"
                 role="img"
-                aria-label="Workout repetition gauge"
+                aria-label={`${t.repGaugeAria}: ${hudSnapshot.repsCompleted}`}
               >
                 <defs>
                   <linearGradient id="cockpitGradSky" x1="0%" y1="0%" x2="100%" y2="0%">
@@ -444,13 +538,6 @@ export function LiveTrainingTab({
                     <stop offset="0%" stopColor="#F43F5E" />
                     <stop offset="100%" stopColor="#F59E0B" />
                   </linearGradient>
-                  <filter id="arcGlow" x="-20%" y="-20%" width="140%" height="140%">
-                    <feGaussianBlur stdDeviation="2.5" result="blur" />
-                    <feMerge>
-                      <feMergeNode in="blur" />
-                      <feMergeNode in="SourceGraphic" />
-                    </feMerge>
-                  </filter>
                 </defs>
 
                 {tickMarks.map((tk, i) => (
@@ -478,11 +565,22 @@ export function LiveTrainingTab({
                   d={arcPath}
                   fill="none"
                   stroke={`url(#${ringGradId})`}
+                  strokeOpacity="0.22"
+                  strokeWidth="20"
+                  strokeLinecap="round"
+                  strokeDasharray={arcLen}
+                  strokeDashoffset={strokeDashoffset}
+                  style={{ transition: 'stroke-dashoffset 220ms cubic-bezier(0.22, 1, 0.36, 1)' }}
+                />
+
+                <path
+                  d={arcPath}
+                  fill="none"
+                  stroke={`url(#${ringGradId})`}
                   strokeWidth="13"
                   strokeLinecap="round"
                   strokeDasharray={arcLen}
                   strokeDashoffset={strokeDashoffset}
-                  filter="url(#arcGlow)"
                   style={{ transition: 'stroke-dashoffset 220ms cubic-bezier(0.22, 1, 0.36, 1)' }}
                 />
 
@@ -521,6 +619,86 @@ export function LiveTrainingTab({
               </svg>
             </div>
 
+            {!hudSnapshot.setActive && (
+              <div className="plan-controls-strip" data-plan-controls="true">
+                <div className="plan-steppers-row">
+                  <div className="plan-stepper-box">
+                    <span className="plan-stepper-lbl">{t.planSetsLabel}</span>
+                    <div className="plan-stepper-ctrl">
+                      <button
+                        type="button"
+                        className="stepper-btn"
+                        aria-label={t.decreaseSetsAria}
+                        disabled={setTarget <= 0}
+                        onClick={() => actions.setSetTarget(setTarget <= 0 ? 0 : setTarget - 1)}
+                      >
+                        −
+                      </button>
+                      <span className="plan-stepper-val tabular" data-plan-sets-value="true">
+                        {setTarget > 0 ? `${setTarget} ${t.setsUnit}` : t.openPlanShort}
+                      </span>
+                      <button
+                        type="button"
+                        className="stepper-btn"
+                        aria-label={t.increaseSetsAria}
+                        disabled={setTarget >= 12}
+                        onClick={() => actions.setSetTarget(Math.min(12, setTarget + 1))}
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="plan-stepper-box">
+                    <span className="plan-stepper-lbl">{t.planRepsLabel}</span>
+                    <div className="plan-stepper-ctrl">
+                      <button
+                        type="button"
+                        className="stepper-btn"
+                        aria-label={t.decreaseRepsAria}
+                        disabled={repTarget <= 0}
+                        onClick={() => actions.setRepTarget(repTarget <= 0 ? 0 : repTarget - 1)}
+                      >
+                        −
+                      </button>
+                      <span className="plan-stepper-val tabular" data-plan-reps-value="true">
+                        {repTarget > 0 ? `${repTarget} ${t.repsUnit}` : t.openPlanShort}
+                      </span>
+                      <button
+                        type="button"
+                        className="stepper-btn"
+                        aria-label={t.increaseRepsAria}
+                        disabled={repTarget >= 30}
+                        onClick={() => actions.setRepTarget(Math.min(30, repTarget + 1))}
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="plan-rest-row">
+                  <span className="plan-rest-lbl">
+                    <ClockIcon size={13} />
+                    <span>{t.planRestLabel}</span>
+                  </span>
+                  <div className="plan-rest-pills" role="group" aria-label={t.planRestLabel}>
+                    {[60, 90, 120].map((sec) => (
+                      <button
+                        key={sec}
+                        type="button"
+                        aria-pressed={restDurationSec === sec}
+                        className={`rest-preset-pill tabular ${restDurationSec === sec ? 'active' : ''}`}
+                        onClick={() => actions.setRestDurationSec(sec)}
+                      >
+                        {sec}s
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
             {renderPrimaryCta()}
           </section>
 
@@ -541,9 +719,9 @@ export function LiveTrainingTab({
                 }}
               >
                 <div className="card-kicker-row">
-                  <span className="card-kicker">
+                  <h2 className="card-kicker">
                     {postSetSummary.isFresh ? t.setComplete : t.latestSetRecap}
-                  </span>
+                  </h2>
                   <button
                     type="button"
                     className="btn btn-surface btn-compact"
@@ -603,7 +781,7 @@ export function LiveTrainingTab({
         <div className="bento-detailed">
           <section className={`bento-card ${isModeB ? 'span-12' : 'span-7'}`}>
             <div className="card-kicker-row" style={{ flexWrap: 'wrap' }}>
-              <span className="card-kicker">{t.bilateralForceHeading}</span>
+              <h2 className="card-kicker">{t.bilateralForceHeading}</h2>
               <span className={`zone-hint-pill ${primaryZone === 'A' ? 'zone-a' : 'zone-b'}`}>
                 {t.primaryZonePrefix}: {primaryZone === 'A' ? t.zoneAPull : t.zoneBPush}
               </span>
@@ -617,6 +795,7 @@ export function LiveTrainingTab({
               forceLeftN={fL}
               forceRightN={fR}
               asiPct={asiPct}
+              language={language}
             />
 
             <div className="metric-grid-3">
@@ -686,8 +865,10 @@ export function LiveTrainingTab({
                 </span>
               </div>
               <div className="balance-bar-track">
-                <div className="balance-left" style={{ width: `${leftSharePct}%` }} />
-                <div className="balance-right" style={{ width: `${rightSharePct}%` }} />
+                <div
+                  className="balance-left"
+                  style={{ transform: `scaleX(${Math.max(0, Math.min(1, leftSharePct / 100)).toFixed(4)})` }}
+                />
                 <div className="limit-tick" style={{ left: '45.95%' }} />
                 <div className="limit-tick" style={{ left: '54.05%' }} />
               </div>
@@ -713,8 +894,10 @@ export function LiveTrainingTab({
                 </span>
               </div>
               <div className="zone-bar-track">
-                <div style={{ width: `${zoneAPullPct}%`, background: '#10B981', transition: 'width 150ms ease-out' }} />
-                <div style={{ width: `${zoneBPushPct}%`, background: '#818CF8', transition: 'width 150ms ease-out' }} />
+                <div
+                  className="zone-left"
+                  style={{ transform: `scaleX(${Math.max(0, Math.min(1, zoneAPullPct / 100)).toFixed(4)})` }}
+                />
               </div>
             </div>
 
@@ -776,7 +959,7 @@ export function LiveTrainingTab({
           {!isModeB && (
             <section className="bento-card span-5">
               <div className="card-kicker-row">
-                <span className="card-kicker">{t.modeAKinematicsHeading}</span>
+                <h2 className="card-kicker">{t.modeAKinematicsHeading}</h2>
                 <span className="mono" style={{ fontSize: '11.5px', color: '#7DD3FC', fontWeight: 700 }}>
                   VL53L1X · k={effPulleyK}
                 </span>
@@ -788,7 +971,10 @@ export function LiveTrainingTab({
                     {t.stackColumnLabel}
                   </span>
                   <div className="stack-track">
-                    <div className="stack-fill" style={{ height: `${heightPct}%` }} />
+                    <div
+                      className="stack-fill"
+                      style={{ transform: `scaleY(${Math.max(0.04, Math.min(1, heightPct / 100)).toFixed(4)})` }}
+                    />
                   </div>
                   <span className="display-num" style={{ fontSize: '20px', fontWeight: 800, color: '#7DD3FC' }}>
                     {heightMm} <span style={{ fontSize: '12px', fontWeight: 600 }}>mm</span>

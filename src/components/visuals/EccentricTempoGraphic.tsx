@@ -31,7 +31,7 @@ export function EccentricTempoGraphic({ store }: EccentricTempoGraphicProps) {
       }}
     >
       <div className="card-kicker-row">
-        <span className="card-kicker">{t.loweringTempo}</span>
+        <h2 className="card-kicker">{t.loweringTempo}</h2>
         <span
           style={{
             fontSize: '11.5px',
