@@ -1,4 +1,4 @@
-const CACHE_NAME = 'grippulse-pwa-v2';
+const CACHE_NAME = 'grippulse-pwa-v3';
 const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './favicon.svg'];
 
 self.addEventListener('install', (event) => {
@@ -29,6 +29,16 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
+  // Never intercept Vite dev-server modules or HMR endpoints
+  if (
+    url.pathname.includes('/src/') ||
+    url.pathname.includes('/@') ||
+    url.pathname.includes('/node_modules/') ||
+    url.searchParams.has('t')
+  ) {
+    return;
+  }
+
   // 1. HTML navigations: NetworkFirst with cached app shell fallback
   if (event.request.mode === 'navigate') {
     event.respondWith(
@@ -42,10 +52,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 2. Immutable hashed Vite assets (JS, CSS, fonts): CacheFirst
-  const isHashedAsset =
-    url.pathname.includes('/assets/') ||
-    ['script', 'style', 'font'].includes(event.request.destination);
+  // 2. Immutable hashed Vite assets (/assets/*): CacheFirst
+  const isHashedAsset = url.pathname.includes('/assets/');
 
   if (isHashedAsset) {
     event.respondWith(
